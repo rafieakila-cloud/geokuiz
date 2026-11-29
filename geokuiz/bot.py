@@ -17,8 +17,11 @@ WELCOME = """🌍 QUIZ GEOGRAFI BOT
 
 Tebak negara dari 5 foto dan ciri-cirinya!
 
-Ketik /apikey <sk-or-...> sekali saja (key tersimpan), lalu /newquiz.
-Perintah: /newquiz • /hint • /skip • /score • /help"""
+API key sudah siap otomatis — tidak perlu /apikey.
+Ketik /newquiz untuk mulai.
+
+Perintah: /newquiz • /hint • /skip • /score • /help
+Balasan bisa telat sampai 5 menit (bot jalan tiap 5 menit via GitHub Actions)."""
 
 
 class GeoBot:
