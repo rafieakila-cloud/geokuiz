@@ -29,6 +29,7 @@ DI TELEGRAM
   /logout               keluar akun
   /profile              lihat akun
   /history              riwayat percakapan (SQLite)
+  /pustaka <topik>      cari fakta geografi (RAG)
   /suara [mati]         suara TTS di /teori
   /badge                lihat badge
   /mingguan             leaderboard mingguan

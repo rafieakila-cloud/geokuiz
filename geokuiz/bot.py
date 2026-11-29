@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, quiz, telegram_api as tg, tts, web, wiki
+from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, quiz, rag, telegram_api as tg, tts, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -42,6 +42,7 @@ COMMANDS = [
     ("logout", "Keluar akun"),
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
+    ("pustaka", "Cari fakta di pustaka geografi"),
     ("suara", "Suara TTS di /teori"),
     ("badge", "Lihat badge kamu"),
     ("mingguan", "Leaderboard mingguan"),
@@ -448,7 +449,10 @@ class GeoBot:
             answer = f"Saya dibuat oleh {ai.CREATOR}."
         else:
             try:
-                answer = ai.chat(config.key(), config.model(), question, history)
+                answer = ai.chat(
+                    config.key(), config.model(), question, history,
+                    rag.context(question),
+                )
             except ai.AIError as exc:
                 self._send(chat_id, f"⚠ {exc}")
                 return
@@ -667,6 +671,20 @@ class GeoBot:
             self._send(chat_id, achievements.badges(chat_id))
         elif command in ("/mingguan", "/weekly"):
             self._send(chat_id, achievements.weekly_text())
+        elif command == "/pustaka":
+            parts = text.split(maxsplit=1)
+            query = parts[1].strip() if len(parts) > 1 else ""
+            if not query:
+                self._send(chat_id, "Ketik /pustaka <topik>, misal /pustaka Jepang")
+                return
+            items = rag.retrieve(query, 5)
+            if not items:
+                self._send(chat_id, "Nggak ketemu di pustaka. Coba kata kunci lain.")
+            else:
+                lines = [f"📚 PUSTAKA: {query}"]
+                for item in items:
+                    lines.append("• " + item["text"])
+                self._send(chat_id, "\n".join(lines))
         elif command == "/history":
             items = accounts.history(chat_id, 8)
             if not items:

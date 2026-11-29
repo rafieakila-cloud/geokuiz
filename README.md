@@ -21,6 +21,7 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /logout       → keluar akun
 /profile      → lihat akun
 /history      → riwayat percakapan (tersimpan permanen di SQLite)
+/pustaka <topik> → cari fakta dari pustaka geografi (RAG)
 /suara [mati] → nyalakan/matikan suara TTS di /teori
 /badge        → lihat badge pencapaian
 /mingguan     → leaderboard mingguan

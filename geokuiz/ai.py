@@ -168,14 +168,20 @@ def boss_questions(key, model, category="Negara Dunia", count=9):
     return result[:count]
 
 
-def chat(key, model, question, history=None):
+def chat(key, model, question, history=None, context=""):
     """Mode Teori: tanya apa saja, dijawab AI OpenRouter."""
     if not key:
         raise AIError("API key belum diisi. Ketik /apikey <sk-or-...>")
+    system = SYSTEM_TEORI
+    if context:
+        system += (
+            "\n\nGUNAKAN data berikut sebagai sumber utama jawabanmu. "
+            "Jangan bertentangan dengannya:\n" + context
+        )
     messages = list(history or []) + [{"role": "user", "content": question}]
     payload = {
         "model": model,
-        "messages": [{"role": "system", "content": SYSTEM_TEORI}] + messages,
+        "messages": [{"role": "system", "content": system}] + messages,
         "temperature": 0.5,
         "max_tokens": 260,
     }
