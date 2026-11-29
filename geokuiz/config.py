@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 CONFIG_DIR = Path.home() / ".geokuiz"
-KEY_FILE = CONFIG_DIR / "key.txt"
+KEY_FILE = Path(os.environ.get("GEOKUIZ_KEY_FILE", str(CONFIG_DIR / "key.txt")))
 TOKEN_FILE = CONFIG_DIR / "token.txt"
 STATE_FILE = Path(os.environ.get("GEOKUIZ_STATE_FILE", str(CONFIG_DIR / "state.json")))
 
