@@ -3,9 +3,10 @@
 import random
 import re
 
-from . import ai, config, coords, funplaces, quiz, telegram_api as tg, wiki
+from . import adventure, ai, config, coords, funplaces, quiz, telegram_api as tg, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
+GAME_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-game/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
 
 COMMANDS = [
@@ -17,7 +18,9 @@ COMMANDS = [
     ("level", "Atur kesulitan"),
     ("kategori", "Lihat semua kategori"),
     ("about", "Tentang bot & kreator"),
-    ("createtoken", "Link bikin API key"),
+    ("petualang", "Mode cerita petualangan"),
+    ("game", "Buka GeoQuest 2D"),
+    ("createtoken", "Link generator token GeoQuiz"),
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
     ("peta", "Buka GeoQuizMap"),
@@ -34,7 +37,7 @@ API key sudah siap otomatis — tidak perlu /apikey.
 
 Dibuat oleh Farhat Akila rafie.
 
-Perintah: /createtoken • /newquiz • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
+Perintah: /createtoken • /newquiz • /petualang • /game • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -124,6 +127,78 @@ class GeoBot:
             + "\n\nTebak jawabannya! (ketik atau pilih tombol)"
         )
         self._send(chat_id, text, tg.answer_keyboard(options))
+
+    def _adventure_start(self, chat_id):
+        place = quiz.pick("negara")
+        self.state[str(chat_id)] = {
+            "mode": "adventure",
+            "place": place["name"],
+            "wiki": place["wiki"],
+            "history": [{"role": "user", "content": (
+                "Mulai petualangan ke " + place["name"]
+                + ". Pemain baru tiba di pinggiran kota, ceritakan pembukaannya."
+            )}],
+            "choices": [],
+            "steps": 0,
+            "point": 0,
+        }
+        self._save()
+        self._send(chat_id, f"🧭 PETUALANGAN dimulai! Destinasi: {place['name']}")
+        self._adventure_step(chat_id)
+
+    def _adventure_end(self, chat_id):
+        entry = self.state.pop(str(chat_id), None)
+        self._save()
+        if entry:
+            self._send(
+                chat_id,
+                f"🏁 Petualangan selesai! {entry['place']} — "
+                f"{entry['steps']} langkah, {entry['point']} poin.\n"
+                "Ketik /petualang untuk petualangan baru.",
+            )
+
+    def _adventure_step(self, chat_id, action=None):
+        entry = self.state.get(str(chat_id))
+        if not entry or entry.get("mode") != "adventure":
+            self._adventure_start(chat_id)
+            return
+        if action:
+            if any(word in action.lower() for word in ("selesai", "pulang", "stop")):
+                self._adventure_end(chat_id)
+                return
+            entry["history"].append({"role": "user", "content": "Aksi pemain: " + action})
+            entry["steps"] += 1
+            entry["point"] += 10
+        try:
+            story, choices = adventure.step(
+                config.key(), config.model(), entry["history"]
+            )
+        except adventure.AdventureError as exc:
+            self._send(chat_id, f"⚠ {exc}")
+            return
+        entry["choices"] = choices
+        entry["history"].append({
+            "role": "assistant",
+            "content": story + " Pilihan: " + ", ".join(choices),
+        })
+        self._save()
+        self._send(
+            chat_id,
+            f"🧭 {entry['place']} · langkah {entry['steps']} · poin {entry['point']}\n\n" + story,
+            tg.answer_keyboard(choices),
+        )
+        if entry["steps"] in (2, 4):
+            point = wiki.coordinates(entry["wiki"]) or coords.PLACES.get(entry["place"])
+            self._send(chat_id, f"🎁 Hadiah penjelajah: {entry['place']}")
+            try:
+                photos = wiki.photos(entry["wiki"])
+                if photos:
+                    tg.send_media_group(self.token, chat_id, photos, "📷 landmark dan kotanya")
+            except Exception as exc:
+                print(f"[!] Foto petualangan gagal: {exc}")
+            detail = coords.info(entry["place"], point)
+            if detail:
+                self._send(chat_id, detail)
 
     def _remember_user(self, chat_id, from_user):
         if not from_user:
@@ -338,6 +413,15 @@ class GeoBot:
                     self._new_quiz(chat_id, parts[2], parts[1] == "foto")
             elif data.startswith("k:"):
                 self._random_coord(chat_id, data[2:])
+            elif data.startswith("adv:"):
+                entry = self.state.get(str(chat_id))
+                choices = entry.get("choices", []) if entry else []
+                try:
+                    index = int(data[4:])
+                    action = choices[index] if 0 <= index < len(choices) else "Lanjutkan"
+                except ValueError:
+                    action = "Lanjutkan"
+                self._adventure_step(chat_id, action)
             elif data.startswith("lv:"):
                 level = data[3:]
                 if self._set_level(chat_id, level):
@@ -452,6 +536,10 @@ class GeoBot:
                 self._send(chat_id, "Pilih: /level mudah | sedang | sulit", tg.level_keyboard())
         elif command == "/kategori":
             self._send(chat_id, self._category_text(), tg.category_keyboard())
+        elif command == "/game":
+            self._send(chat_id, "🎮 GeoQuest 2D — keliling dunia!\n" + GAME_URL)
+        elif command in ("/petualang", "/petualangan"):
+            self._adventure_start(chat_id)
         elif command == "/about":
             self._send(
                 chat_id,
@@ -462,5 +550,7 @@ class GeoBot:
             entry = self.state.get(str(chat_id))
             if entry and entry.get("mode") == "theory":
                 self._theory(chat_id, text)
+            elif entry and entry.get("mode") == "adventure":
+                self._adventure_step(chat_id, text)
             else:
                 self._answer(chat_id, text)

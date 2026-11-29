@@ -36,6 +36,8 @@ DI TELEGRAM
   /level <mudah|sedang|sulit>
   /kategori             lihat semua kategori
   /about                tentang bot & kreator
+  /petualang            mode cerita petualangan
+  /game                 buka GeoQuest 2D
   /teori                mode tanya apa saja (OpenRouter)
   /peta                 buka GeoQuizMap (Leaflet gratis)
   /koordinat            koordinat acak: keajaiban / seru / serem
