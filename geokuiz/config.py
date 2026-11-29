@@ -3,6 +3,7 @@
 import json
 import os
 import threading
+from datetime import datetime
 from pathlib import Path
 
 CONFIG_DIR = Path.home() / ".geokuiz"
@@ -10,6 +11,27 @@ KEY_FILE = Path(os.environ.get("GEOKUIZ_KEY_FILE", str(CONFIG_DIR / "key.txt")))
 TOKEN_FILE = CONFIG_DIR / "token.txt"
 STATE_FILE = Path(os.environ.get("GEOKUIZ_STATE_FILE", str(CONFIG_DIR / "state.json")))
 PLAY_TOKEN_FILE = CONFIG_DIR / "play_token.txt"
+SCORE_FILE = CONFIG_DIR / "scores.json"
+
+
+def today():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def load_scores():
+    ensure()
+    if not SCORE_FILE.exists():
+        return {}
+    try:
+        return json.loads(SCORE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def save_scores(scores):
+    ensure()
+    with _lock:
+        SCORE_FILE.write_text(json.dumps(scores, ensure_ascii=False, indent=2), encoding="utf-8")
 
 DEFAULT_MODEL = "openai/gpt-4o-mini"
 _lock = threading.Lock()

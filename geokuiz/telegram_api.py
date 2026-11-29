@@ -130,8 +130,24 @@ def category_keyboard():
             {"text": "🌍 Negara Dunia", "callback_data": "cat:negara"},
             {"text": "🗺 Provinsi Dunia", "callback_data": "cat:provinsi"},
         ],
-        [{"text": "🏛 Keajaiban Dunia", "callback_data": "cat:keajaiban"}],
+        [
+            {"text": "🏛 Keajaiban", "callback_data": "cat:keajaiban"},
+            {"text": "🇮🇩 ASEAN", "callback_data": "cat:asean"},
+        ],
+        [
+            {"text": "🏙 Ibukota", "callback_data": "cat:ibukota"},
+            {"text": "⛰ Gunung", "callback_data": "cat:gunung"},
+        ],
+        [{"text": "🌊 Sungai", "callback_data": "cat:sungai"}],
     ]}
+
+
+def level_keyboard():
+    return {"inline_keyboard": [[
+        {"text": "🟢 Mudah", "callback_data": "lv:mudah"},
+        {"text": "🟡 Sedang", "callback_data": "lv:sedang"},
+        {"text": "🔴 Sulit", "callback_data": "lv:sulit"},
+    ]]}
 
 
 def mode_keyboard(category):
@@ -139,7 +155,12 @@ def mode_keyboard(category):
         [
             {"text": "📷 Pakai Foto", "callback_data": f"mode:foto:{category}"},
             {"text": "📝 Penjelasan Saja", "callback_data": f"mode:teks:{category}"},
-        ]
+        ],
+        [
+            {"text": "🟢 Mudah", "callback_data": "lv:mudah"},
+            {"text": "🟡 Sedang", "callback_data": "lv:sedang"},
+            {"text": "🔴 Sulit", "callback_data": "lv:sulit"},
+        ],
     ]}
 
 

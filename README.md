@@ -24,7 +24,10 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
               → pilih: 📷 Pakai Foto atau 📝 Penjelasan Saja
 /hint         → ciri berikutnya
 /skip         → lihat jawaban
-/score        → skor kamu
+/score        → skor hari ini
+/leaderboard  → papan peringkat harian
+/level        → mudah / sedang / sulit
+/kategori     → lihat semua kategori
 /teori        → tanya apa saja lewat OpenRouter
 /peta         → buka GeoQuizMap
 /koordinat    → pilih acak: Keajaiban Dunia / Seru / Serem / Acak Semua

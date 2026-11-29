@@ -12,7 +12,10 @@ COMMANDS = [
     ("newquiz", "Buat kuis baru"),
     ("hint", "Lihat petunjuk berikutnya"),
     ("skip", "Lihat jawaban & lanjut"),
-    ("score", "Lihat skor kamu"),
+    ("score", "Skor hari ini"),
+    ("leaderboard", "Papan peringkat harian"),
+    ("level", "Atur kesulitan"),
+    ("kategori", "Lihat semua kategori"),
     ("createtoken", "Link bikin API key"),
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
@@ -28,7 +31,7 @@ Tebak negara, provinsi, atau keajaiban dunia dari foto/ciri-ciri!
 Ketik /newquiz → pilih tipe → pilih pakai foto atau penjelasan saja.
 API key sudah siap otomatis — tidak perlu /apikey.
 
-Perintah: /createtoken • /newquiz • /koordinat • /peta • /teori • /help
+Perintah: /createtoken • /newquiz • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -36,6 +39,7 @@ class GeoBot:
     def __init__(self, token=None):
         self.token = token or config.token()
         self.state = config.load_state()
+        self.users = {}
 
     def _save(self):
         config.save_state(self.state)
@@ -81,15 +85,19 @@ class GeoBot:
                 "Tekan /hint kalau perlu bantuan.",
             ]
 
+        level = self._level(chat_id)
+        clue_count = {"mudah": 4, "sedang": 3, "sulit": 2}[level]
+        option_count = {"mudah": 2, "sedang": 3, "sulit": 4}[level]
         others = [item["name"] for item in quiz.items(category)
                   if item["name"] != target["name"]]
-        options = [target["name"]] + random.sample(others, min(3, len(others)))
+        options = [target["name"]] + random.sample(others, min(option_count - 1, len(others)))
         random.shuffle(options)
 
         new_entry = quiz.new_entry(category, target, photos, lines)
         new_entry["options"] = options
         new_entry["with_photos"] = with_photos
         new_entry["point"] = wiki.coordinates(target["wiki"])
+        new_entry["level"] = level
         new_entry["total"] = entry.get("total", 0)
         new_entry["correct"] = entry.get("correct", 0)
         self.state[str(chat_id)] = new_entry
@@ -106,13 +114,63 @@ class GeoBot:
                     except tg.TelegramError:
                         pass
 
-        shown = lines[:3]
+        shown = lines[:clue_count]
         text = (
-            f"🌍 QUIZ GEOGRAFI — {label}\n\n"
+            f"🌍 QUIZ GEOGRAFI — {label} · level {level}\n\n"
             + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(shown))
             + "\n\nTebak jawabannya! (ketik atau pilih tombol)"
         )
         self._send(chat_id, text, tg.answer_keyboard(options))
+
+    def _remember_user(self, chat_id, from_user):
+        if not from_user:
+            return
+        name = from_user.get("username") or from_user.get("first_name") or str(chat_id)
+        self.users[str(chat_id)] = name
+
+    def _level(self, chat_id):
+        return self.state.get("_settings", {}).get("level", "sedang")
+
+    def _set_level(self, chat_id, level):
+        if level not in ("mudah", "sedang", "sulit"):
+            return False
+        self.state.setdefault("_settings", {})["level"] = level
+        self._save()
+        return True
+
+    def _update_score(self, chat_id, correct):
+        scores = config.load_scores()
+        day = scores.setdefault(config.today(), {})
+        key = str(chat_id)
+        record = day.setdefault(key, {"name": self.users.get(key, str(chat_id)), "correct": 0, "total": 0})
+        record["name"] = self.users.get(key, record["name"])
+        record["total"] += 1
+        if correct:
+            record["correct"] += 1
+        config.save_scores(scores)
+        return record
+
+    def _score_text(self, chat_id):
+        day = config.load_scores().get(config.today(), {})
+        record = day.get(str(chat_id))
+        if not record:
+            return "Belum ada skor hari ini. Main /newquiz dulu ya."
+        return f"🏆 Skor hari ini: {record['correct']}/{record['total']}"
+
+    def _leaderboard_text(self):
+        day = config.load_scores().get(config.today(), {})
+        rows = sorted(day.values(), key=lambda r: (-r["correct"], -r["total"]))[:10]
+        if not rows:
+            return "Leaderboard hari ini masih kosong."
+        lines = [f"🏆 LEADERBOARD {config.today()}"]
+        for index, row in enumerate(rows, 1):
+            lines.append(f"{index}. {row['name']} — {row['correct']}/{row['total']}")
+        return "\n".join(lines)
+
+    def _category_text(self):
+        return "📚 Kategori:\n" + "\n".join(
+            f"• {quiz.label(key)}" for key in quiz.CATEGORIES
+        )
 
     def _random_coord(self, chat_id, kind):
         """Kirim tempat acak + koordinat asli + Google Earth."""
@@ -169,14 +227,16 @@ class GeoBot:
             return
         entry["total"] += 1
         target = entry["target"]
-        if quiz.is_correct(entry.get("category", "negara"), target, answer):
+        correct = quiz.is_correct(entry.get("category", "negara"), target, answer)
+        record = self._update_score(chat_id, correct)
+        if correct:
             entry["correct"] += 1
             entry["solved"] = True
             self._save()
             self._send(
                 chat_id,
                 f"✔ BENAR! Jawabannya {target}.\n"
-                f"Skor: {entry['correct']}/{entry['total']}\n\n"
+                f"Skor hari ini: {record['correct']}/{record['total']}\n\n"
                 + self._reveal(entry) + "\n\n"
                 "Ketik /newquiz untuk lanjut.",
                 tg.action_keyboard(),
@@ -250,6 +310,7 @@ class GeoBot:
         if callback:
             chat_id = callback.get("message", {}).get("chat", {}).get("id")
             data = callback.get("data", "")
+            self._remember_user(chat_id, callback.get("from"))
             tg.answer_callback(self.token, callback.get("id", ""))
             if chat_id is None:
                 return
@@ -263,6 +324,10 @@ class GeoBot:
                     self._new_quiz(chat_id, parts[2], parts[1] == "foto")
             elif data.startswith("k:"):
                 self._random_coord(chat_id, data[2:])
+            elif data.startswith("lv:"):
+                level = data[3:]
+                if self._set_level(chat_id, level):
+                    self._send(chat_id, f"⚙️ Level diset: {level}. Ketik /newquiz untuk main.")
             elif data == "q:hint":
                 self._hint(chat_id)
             elif data == "q:theory":
@@ -293,6 +358,7 @@ class GeoBot:
         if not message:
             return
         chat_id = message.get("chat", {}).get("id")
+        self._remember_user(chat_id, message.get("from"))
         text = (message.get("text") or "").strip()
         if chat_id is None or not text:
             return
@@ -360,8 +426,18 @@ class GeoBot:
             else:
                 self._send(chat_id, "Ketik /newquiz untuk mulai.")
         elif command == "/score":
-            entry = self.state.get(str(chat_id), {})
-            self._send(chat_id, f"🏆 Skor: {entry.get('correct', 0)}/{entry.get('total', 0)}")
+            self._send(chat_id, self._score_text(chat_id))
+        elif command in ("/leaderboard", "/lb", "/ranking"):
+            self._send(chat_id, self._leaderboard_text())
+        elif command == "/level":
+            parts = text.split(maxsplit=1)
+            level = parts[1].strip().lower() if len(parts) > 1 else ""
+            if self._set_level(chat_id, level):
+                self._send(chat_id, f"⚙️ Level diset: {level}. Ketik /newquiz untuk main.")
+            else:
+                self._send(chat_id, "Pilih: /level mudah | sedang | sulit", tg.level_keyboard())
+        elif command == "/kategori":
+            self._send(chat_id, self._category_text(), tg.category_keyboard())
         else:
             entry = self.state.get(str(chat_id))
             if entry and entry.get("mode") == "theory":

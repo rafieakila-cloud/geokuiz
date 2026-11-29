@@ -31,7 +31,10 @@ DI TELEGRAM
   /newquiz              buat kuis baru
   /hint                 petunjuk berikutnya
   /skip                 lihat jawaban
-  /score                lihat skor
+  /score                skor hari ini
+  /leaderboard          papan peringkat harian
+  /level <mudah|sedang|sulit>
+  /kategori             lihat semua kategori
   /teori                mode tanya apa saja (OpenRouter)
   /peta                 buka GeoQuizMap (Leaflet gratis)
   /koordinat            koordinat acak: keajaiban / seru / serem

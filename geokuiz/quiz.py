@@ -82,10 +82,76 @@ WONDERS = [
     {"name": "Kristus Penebus", "wiki": "Christ the Redeemer (statue)", "aliases": ["kristus penebus", "christ the redeemer", "patung kristus"]},
 ]
 
+CAPITALS = [
+    {"name": "Jakarta", "wiki": "Jakarta", "aliases": ["jakarta", "dki jakarta"]},
+    {"name": "Tokyo", "wiki": "Tokyo", "aliases": ["tokyo", "tokyo"]},
+    {"name": "Beijing", "wiki": "Beijing", "aliases": ["beijing", "peking"]},
+    {"name": "Seoul", "wiki": "Seoul", "aliases": ["seoul"]},
+    {"name": "New Delhi", "wiki": "New Delhi", "aliases": ["new delhi", "delhi"]},
+    {"name": "Bangkok", "wiki": "Bangkok", "aliases": ["bangkok"]},
+    {"name": "Washington", "wiki": "Washington, D.C.", "aliases": ["washington", "washington dc", "washington d c"]},
+    {"name": "London", "wiki": "London", "aliases": ["london"]},
+    {"name": "Paris", "wiki": "Paris", "aliases": ["paris"]},
+    {"name": "Berlin", "wiki": "Berlin", "aliases": ["berlin"]},
+    {"name": "Kairo", "wiki": "Cairo", "aliases": ["kairo", "cairo"]},
+    {"name": "Brasilia", "wiki": "Brasília", "aliases": ["brasilia", "brasilia"]},
+    {"name": "Canberra", "wiki": "Canberra", "aliases": ["canberra"]},
+    {"name": "Ottawa", "wiki": "Ottawa", "aliases": ["ottawa"]},
+    {"name": "Mexico City", "wiki": "Mexico City", "aliases": ["mexico city", "kota meksiko"]},
+    {"name": "Moskow", "wiki": "Moscow", "aliases": ["moskow", "moscow"]},
+    {"name": "Ankara", "wiki": "Ankara", "aliases": ["ankara"]},
+    {"name": "Riyadh", "wiki": "Riyadh", "aliases": ["riyadh", "ried"]},
+    {"name": "Nairobi", "wiki": "Nairobi", "aliases": ["nairobi"]},
+]
+
+MOUNTAINS = [
+    {"name": "Gunung Everest", "wiki": "Mount Everest", "aliases": ["everest", "gunung everest"]},
+    {"name": "Gunung Fuji", "wiki": "Mount Fuji", "aliases": ["fuji", "gunung fuji", "mt fuji"]},
+    {"name": "Gunung Merapi", "wiki": "Mount Merapi", "aliases": ["merapi", "gunung merapi"]},
+    {"name": "Kilimanjaro", "wiki": "Mount Kilimanjaro", "aliases": ["kilimanjaro"]},
+    {"name": "Matterhorn", "wiki": "Matterhorn", "aliases": ["matterhorn"]},
+    {"name": "Mont Blanc", "wiki": "Mont Blanc", "aliases": ["mont blanc"]},
+    {"name": "K2", "wiki": "K2", "aliases": ["k2", "godwin austen"]},
+    {"name": "Gunung Kinabalu", "wiki": "Mount Kinabalu", "aliases": ["kinabalu", "gunung kinabalu"]},
+    {"name": "Aconcagua", "wiki": "Aconcagua", "aliases": ["aconcagua"]},
+    {"name": "Denali", "wiki": "Denali", "aliases": ["denali", "mount mckinley"]},
+]
+
+RIVERS = [
+    {"name": "Sungai Nil", "wiki": "Nile", "aliases": ["nil", "sungai nil", "nile"]},
+    {"name": "Sungai Amazon", "wiki": "Amazon River", "aliases": ["amazon", "sungai amazon"]},
+    {"name": "Sungai Yangtze", "wiki": "Yangtze", "aliases": ["yangtze", "sungai yangtze"]},
+    {"name": "Sungai Mississippi", "wiki": "Mississippi River", "aliases": ["mississippi", "sungai mississippi"]},
+    {"name": "Sungai Danube", "wiki": "Danube", "aliases": ["danube", "sungai danube", "donau"]},
+    {"name": "Sungai Rhine", "wiki": "Rhine", "aliases": ["rhine", "sungai rhine", "rein"]},
+    {"name": "Sungai Gangga", "wiki": "Ganges", "aliases": ["gangga", "ganges", "sungai gangga"]},
+    {"name": "Sungai Mekong", "wiki": "Mekong", "aliases": ["mekong", "sungai mekong"]},
+    {"name": "Sungai Kongo", "wiki": "Congo River", "aliases": ["kongo", "congo", "sungai kongo"]},
+    {"name": "Sungai Volga", "wiki": "Volga", "aliases": ["volga", "sungai volga"]},
+]
+
+ASEAN = [
+    {"name": "Indonesia", "wiki": "Indonesia", "aliases": ["indonesia"]},
+    {"name": "Malaysia", "wiki": "Malaysia", "aliases": ["malaysia"]},
+    {"name": "Singapura", "wiki": "Singapore", "aliases": ["singapura", "singapore"]},
+    {"name": "Thailand", "wiki": "Thailand", "aliases": ["thailand"]},
+    {"name": "Vietnam", "wiki": "Vietnam", "aliases": ["vietnam"]},
+    {"name": "Filipina", "wiki": "Philippines", "aliases": ["filipina", "philippines"]},
+    {"name": "Myanmar", "wiki": "Myanmar", "aliases": ["myanmar", "burma"]},
+    {"name": "Kamboja", "wiki": "Cambodia", "aliases": ["kamboja", "cambodia"]},
+    {"name": "Laos", "wiki": "Laos", "aliases": ["laos"]},
+    {"name": "Brunei", "wiki": "Brunei", "aliases": ["brunei"]},
+    {"name": "Timor-Leste", "wiki": "East Timor", "aliases": ["timor leste", "timor-leste", "east timor"]},
+]
+
 CATEGORIES = {
     "negara": {"label": "Negara Dunia", "items": COUNTRIES},
     "provinsi": {"label": "Provinsi Dunia", "items": PROVINCES},
     "keajaiban": {"label": "Keajaiban Dunia", "items": WONDERS},
+    "ibukota": {"label": "Ibukota Dunia", "items": CAPITALS},
+    "gunung": {"label": "Gunung Dunia", "items": MOUNTAINS},
+    "sungai": {"label": "Sungai Dunia", "items": RIVERS},
+    "asean": {"label": "Negara ASEAN", "items": ASEAN},
 }
 
 
