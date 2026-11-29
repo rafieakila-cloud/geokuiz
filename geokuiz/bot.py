@@ -2,6 +2,7 @@
 
 import random
 import re
+import time
 
 from . import adventure, ai, beep, config, coords, funplaces, quiz, telegram_api as tg, web, wiki
 
@@ -36,6 +37,7 @@ COMMANDS = [
     ("teori", "Tanya apa saja (mode Teori)"),
     ("peta", "Buka GeoQuizMap"),
     ("koordinat", "Koordinat acak: seru/serem/keajaiban"),
+    ("ping", "Cek kecepatan bot"),
     ("help", "Bantuan"),
 ]
 
@@ -88,12 +90,16 @@ class GeoBot:
         target = quiz.pick(category, entry.get("target"))
         label = quiz.label(category)
         photos = []
+        photo_time = 0.0
         if with_photos:
             self._send(chat_id, "⏳ Menyiapkan 5 foto dan ciri-ciri...")
+            started = time.time()
             try:
                 photos = wiki.photos(target["wiki"])
             except Exception as exc:
                 print(f"[!] Wikipedia gagal: {exc}")
+            photo_time = time.time() - started
+        started = time.time()
         try:
             lines = ai.clues(config.key(), config.model(), target["name"], label)
         except ai.AIError as exc:
@@ -105,6 +111,7 @@ class GeoBot:
                 "Salah satu yang terkenal di dunia.",
                 "Tekan /hint kalau perlu bantuan.",
             ]
+        ai_time = time.time() - started
 
         level = self._level(chat_id)
         clue_count = {"mudah": 4, "sedang": 3, "sulit": 2}[level]
@@ -139,7 +146,8 @@ class GeoBot:
         text = (
             f"🌍 QUIZ GEOGRAFI — {label} · level {level}\n\n"
             + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(shown))
-            + "\n\nTebak jawabannya! (ketik atau pilih tombol)"
+            + f"\n\nTebak jawabannya! (AI {ai_time:.1f}s"
+            + (f" · foto {photo_time:.1f}s" if with_photos else "") + ")"
         )
         self._send(chat_id, text, tg.answer_keyboard(options))
 
@@ -587,7 +595,9 @@ class GeoBot:
         lowered = text.lower()
         command = lowered.split()[0]
 
-        if command in ("/start", "/help"):
+        if command == "/ping":
+            self._send(chat_id, "PONG — bot merespons.")
+        elif command in ("/start", "/help"):
             self._send(chat_id, WELCOME, tg.action_keyboard())
         elif command in ("/createtoken", "/createkey"):
             self._send(
