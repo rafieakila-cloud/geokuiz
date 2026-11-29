@@ -19,13 +19,14 @@ def ensure():
 
 
 def key():
-    value = os.environ.get("OPENROUTER_KEY", "").strip()
-    if value:
-        return value
+    # Key yang diketik lewat /apikey lebih diutamakan daripada environment.
     try:
-        return KEY_FILE.read_text(encoding="utf-8").strip() if KEY_FILE.exists() else ""
+        own = KEY_FILE.read_text(encoding="utf-8").strip() if KEY_FILE.exists() else ""
     except Exception:
-        return ""
+        own = ""
+    if own:
+        return own
+    return os.environ.get("OPENROUTER_KEY", "").strip()
 
 
 def token():
