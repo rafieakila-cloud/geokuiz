@@ -4,7 +4,10 @@ import random
 
 from . import ai, config, quiz, telegram_api as tg, wiki
 
-MAP_URL = "https://rafieakila-cloud.github.io/geokuiz/"
+MAP_URL = (
+    "https://htmlpreview.github.io/?"
+    "https://github.com/rafieakila-cloud/geokuiz-map/blob/main/index.html"
+)
 
 COMMANDS = [
     ("newquiz", "Buat kuis baru"),

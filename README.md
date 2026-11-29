@@ -5,15 +5,23 @@ ciri-ciri yang dibuat AI. Dipakai dari HP, tanpa laptop.
 
 **Bot live:** [@geogquiz_bot](https://t.me/geogquiz_bot)
 
+**GeoQuizMap (peta Leaflet gratis):**
+https://htmlpreview.github.io/?https://github.com/rafieakila-cloud/geokuiz-map/blob/main/index.html
+
+Peta ini memakai Leaflet + OpenStreetMap, bisa dibuka dari HP. Di bot, ketik `/peta`.
+
 ## Alur di Telegram
 
 ```
 /start        → sapaan
-/apikey <key> → simpan API key OpenRouter (sekali saja, pesan dihapus)
-/newquiz      → 5 foto + 3 ciri, tebak negara
+/newquiz      → pilih tipe: Negara Dunia / Provinsi Dunia / Keajaiban Dunia
+              → pilih: 📷 Pakai Foto atau 📝 Penjelasan Saja
 /hint         → ciri berikutnya
 /skip         → lihat jawaban
 /score        → skor kamu
+/teori        → tanya apa saja lewat OpenRouter
+/peta         → buka GeoQuizMap
+/apikey <key> → opsional, pakai key sendiri (jangan cuma /apikey)
 ```
 
 Jawaban boleh diketik bebas (Indonesia/Inggris) atau pilih tombol.
