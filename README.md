@@ -35,6 +35,7 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /aktivasi     → tombol AKTIVASI SEKARANG → web daftar → token gratis
 /aktivasitoken <GK-...> → notif GEOQUIZ BOT ACTIVE
 /try          → web soal siap pakai, tanpa emoji
+/notif        → notif pagi 04.50 WIB (aktif setelah /aktivasi, matikan dengan /notif mati)
 /downloadoffline → link HTML, download saat online, buka offline
 /radio <kata> → radio publik, tombol PUTAR memutar audio langsung di chat
 /tv <kata>    → saluran TV resmi, tombol BUKA membuka livestream (Telegram tidak bisa memutar video live di chat)

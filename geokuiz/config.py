@@ -12,6 +12,7 @@ TOKEN_FILE = CONFIG_DIR / "token.txt"
 STATE_FILE = Path(os.environ.get("GEOKUIZ_STATE_FILE", str(CONFIG_DIR / "state.json")))
 PLAY_TOKEN_FILE = CONFIG_DIR / "play_token.txt"
 SCORE_FILE = CONFIG_DIR / "scores.json"
+SUBSCRIBERS_FILE = Path(os.environ.get("GEOKUIZ_SUBSCRIBERS_FILE", str(CONFIG_DIR / "subscribers.json")))
 
 
 def today():
@@ -102,6 +103,37 @@ def load_state():
         return json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+def subscribers():
+    ensure()
+    if not SUBSCRIBERS_FILE.exists():
+        return []
+    try:
+        return json.loads(SUBSCRIBERS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def _write_subscribers(values):
+    ensure()
+    SUBSCRIBERS_FILE.write_text(json.dumps(values, indent=2), encoding="utf-8")
+
+
+def add_subscriber(chat_id):
+    values = subscribers()
+    key = str(chat_id)
+    if key not in values:
+        values.append(key)
+        _write_subscribers(values)
+
+
+def remove_subscriber(chat_id):
+    values = subscribers()
+    key = str(chat_id)
+    if key in values:
+        values.remove(key)
+        _write_subscribers(values)
 
 
 def save_state(state):

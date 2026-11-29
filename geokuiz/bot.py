@@ -29,6 +29,7 @@ COMMANDS = [
     ("aktivasitoken", "Masukkan token aktivasi"),
     ("try", "Coba soal di websaite"),
     ("downloadoffline", "Link soal offline"),
+    ("notif", "Atur notif pagi 04.50"),
     ("petualang", "Mode cerita petualangan"),
     ("createtoken", "Link generator token GeoQuiz"),
     ("apikey", "Simpan API key OpenRouter"),
@@ -674,12 +675,23 @@ class GeoBot:
                 self._send(chat_id, "Token tidak valid. Daftar lewat /aktivasi dulu.")
                 return
             config.save_play_token(value)
+            config.add_subscriber(chat_id)
             tg.delete_message(self.token, chat_id, message["message_id"])
             self._send(
                 chat_id,
                 f"GEOQUIZ BOT ACTIVE!!!\nToken {value} teraktivasi.\n"
-                "Fitur terbuka: /try dan /downloadoffline.",
+                "Fitur terbuka: /try dan /downloadoffline.\n"
+                "Notif pagi 04.50 otomatis aktif.",
             )
+        elif command == "/notif":
+            parts = text.split(maxsplit=1)
+            mode = parts[1].strip().lower() if len(parts) > 1 else ""
+            if mode in ("mati", "off", "0"):
+                config.remove_subscriber(chat_id)
+                self._send(chat_id, "Notif pagi dimatikan.")
+            else:
+                config.add_subscriber(chat_id)
+                self._send(chat_id, "Notif pagi 04.50 aktif. Ketik /notif mati untuk matikan.")
         elif command == "/try":
             if not config.play_token():
                 self._send(chat_id, "Aktivasi dulu lewat /aktivasi.")

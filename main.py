@@ -19,6 +19,7 @@ PAKAI
   geokuiz               jalankan webhook server (untuk cloud/Render)
   geokuiz polling       jalankan long polling (untuk coba di WSL)
   geokuiz poll_once     proses update sekali (dipakai GitHub Actions)
+  geokuiz daily         kirim notif pagi ke semua pengguna aktif
   geokuiz setup         lihat status konfigurasi
   geokuiz check         cek token bot & API key
   geokuiz bantuan       tampilkan ini
@@ -42,6 +43,7 @@ DI TELEGRAM
   /aktivasitoken <GK-...>  aktifkan bot
   /try                  coba soal di websaite
   /downloadoffline      link HTML soal offline
+  /notif [mati]         aktif/matikan notif pagi 04.50
   /radio <kata>         radio publik, tombol PUTAR diputar di chat
   /tv <kata>            TV resmi, tombol BUKA livestream
   /cuaca <kota>         cuaca kota
@@ -95,6 +97,30 @@ def check():
     return 0
 
 
+WAKE_TEXT = (
+    "PAGI! GeoQuiz membangunkanmu.\n"
+    "Jam 04.50 — waktu latihan geografi.\n"
+    "Ketik /newquiz untuk 1 soal, /bos untuk 9 soal cepat, "
+    "atau /try kalau mau latihan di web."
+)
+
+
+def daily():
+    token = config.token()
+    if not token:
+        print("[!] TELEGRAM_TOKEN belum ada")
+        return 1
+    sent = 0
+    for chat_id in config.subscribers():
+        try:
+            tg.send_message(token, chat_id, WAKE_TEXT)
+            sent += 1
+        except tg.TelegramError as exc:
+            print(f"[!] Gagal kirim ke {chat_id}: {exc}")
+    print(f"✔ {sent} notif pagi terkirim")
+    return 0
+
+
 def polling():
     bot = GeoBot()
     if not bot.token:
@@ -135,6 +161,8 @@ def main():
         bot = GeoBot()
         result = bot.poll_once()
         return 0 if result >= 0 else 1
+    if command == "daily":
+        return daily()
     if command == "setup":
         return setup()
     if command == "check":
