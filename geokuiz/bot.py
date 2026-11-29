@@ -9,7 +9,7 @@ MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
 AKTIVASI_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/aktivasi.html"
 TRY_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-try/main/index.html"
-OFFLINE_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-try/main/offline.html"
+OFFLINE_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-try/main/download.html"
 
 COMMANDS = [
     ("newquiz", "Buat kuis baru"),
