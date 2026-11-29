@@ -36,8 +36,8 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /aktivasitoken <GK-...> → notif GEOQUIZ BOT ACTIVE
 /try          → web soal siap pakai, tanpa emoji
 /downloadoffline → link HTML, download saat online, buka offline
-/radio <kata> → radio publik (radio-browser.info, link stream resmi)
-/tv <kata>    → saluran TV resmi (link livestream official)
+/radio <kata> → radio publik, tombol PUTAR memutar audio langsung di chat
+/tv <kata>    → saluran TV resmi, tombol BUKA membuka livestream (Telegram tidak bisa memutar video live di chat)
 /cuaca <kota> → suhu, kelembapan, angin (Open-Meteo)
 /jam <kota>   → waktu setempat berbagai kota dunia
 /peta         → buka GeoQuizMap

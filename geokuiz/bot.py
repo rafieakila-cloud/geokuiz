@@ -56,6 +56,7 @@ class GeoBot:
         self.token = token or config.token()
         self.state = config.load_state()
         self.users = {}
+        self.media_cache = {}
 
     def _save(self):
         config.save_state(self.state)
@@ -492,6 +493,41 @@ class GeoBot:
                     self._new_quiz(chat_id, parts[2], parts[1] == "foto")
             elif data.startswith("k:"):
                 self._random_coord(chat_id, data[2:])
+            elif data.startswith("rp:"):
+                stations = self.media_cache.get(str(chat_id), {}).get("radio", [])
+                try:
+                    index = int(data[3:])
+                    station = stations[index]
+                except (ValueError, IndexError):
+                    station = None
+                if not station:
+                    self._send(chat_id, "Tombol sudah kedaluwarsa. Ketik /radio lagi.")
+                    return
+                try:
+                    tg.send_audio(
+                        self.token, chat_id, station["url"],
+                        station["name"], station.get("country", ""),
+                    )
+                except tg.TelegramError as exc:
+                    print(f"[!] Audio gagal: {exc}")
+                    self._send(chat_id, f"Stream tidak bisa diputar di chat. Buka manual:\n{station['url']}")
+            elif data.startswith("tv:"):
+                channels = self.media_cache.get(str(chat_id), {}).get("tv", [])
+                try:
+                    index = int(data[3:])
+                    channel = channels[index]
+                except (ValueError, IndexError):
+                    channel = None
+                if not channel:
+                    self._send(chat_id, "Tombol sudah kedaluwarsa. Ketik /tv lagi.")
+                    return
+                self._send(
+                    chat_id,
+                    f"Buka {channel['name']} (livestream resmi):",
+                    {"inline_keyboard": [[{
+                        "text": "BUKA SALURAN", "url": channel["url"],
+                    }]]},
+                )
             elif data == "act:web":
                 self._send(chat_id, "WEB AKTIVASI:\n" + AKTIVASI_URL)
             elif data == "boss:start":
@@ -666,20 +702,24 @@ class GeoBot:
             if not stations:
                 self._send(chat_id, "Radio tidak ditemukan. Coba kata kunci lain.")
             else:
-                lines = [f"📻 RADIO: {query}"]
-                for item in stations:
-                    lines.append(f"• {item['name']} ({item['country']})\n  {item['url']}")
-                self._send(chat_id, "\n".join(lines))
+                self.media_cache.setdefault(str(chat_id), {})["radio"] = stations
+                lines = [f"RADIO: {query}"]
+                for index, item in enumerate(stations):
+                    lines.append(f"[{index + 1}] {item['name']} ({item['country']})")
+                lines.append("Tekan tombol PUTAR untuk memutar di chat.")
+                self._send(chat_id, "\n".join(lines), tg.media_keyboard(stations, "rp"))
         elif command == "/tv":
             query = text.split(maxsplit=1)[1].strip() if len(text.split(maxsplit=1)) > 1 else ""
             channels = web.tv(query)
             if not channels:
                 self._send(chat_id, "Saluran tidak ditemukan.")
             else:
-                lines = ["📺 SALURAN TV RESMI"]
-                for item in channels:
-                    lines.append(f"• {item['name']}\n  {item['url']}")
-                self._send(chat_id, "\n".join(lines))
+                self.media_cache.setdefault(str(chat_id), {})["tv"] = channels
+                lines = ["SALURAN TV RESMI"]
+                for index, item in enumerate(channels):
+                    lines.append(f"[{index + 1}] {item['name']}")
+                lines.append("TV tidak bisa diputar di chat. Tombol BUKA membuka livestream resmi.")
+                self._send(chat_id, "\n".join(lines), tg.media_keyboard(channels, "tv", "BUKA"))
         elif command == "/cuaca":
             parts = text.split(maxsplit=1)
             city = parts[1].strip() if len(parts) > 1 else "Jakarta"

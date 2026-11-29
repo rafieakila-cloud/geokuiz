@@ -42,8 +42,8 @@ DI TELEGRAM
   /aktivasitoken <GK-...>  aktifkan bot
   /try                  coba soal di websaite
   /downloadoffline      link HTML soal offline
-  /radio <kata>         cari radio publik
-  /tv <kata>            saluran TV resmi
+  /radio <kata>         radio publik, tombol PUTAR diputar di chat
+  /tv <kata>            TV resmi, tombol BUKA livestream
   /cuaca <kota>         cuaca kota
   /jam <kota>           jam dunia
   /teori                mode tanya apa saja (OpenRouter)

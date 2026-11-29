@@ -94,6 +94,24 @@ def delete_message(token, chat_id, message_id):
         return None
 
 
+def send_audio(token, chat_id, url, title="", performer=""):
+    """Kirim stream audio sebagai pesan audio (diputar di dalam chat)."""
+    return call(token, "sendAudio", data={
+        "chat_id": chat_id,
+        "audio": url,
+        "title": title[:80],
+        "performer": performer[:80],
+    }, timeout=40)
+
+
+def media_keyboard(items, prefix, label="PUTAR"):
+    """Tombol sekali ketuk untuk tiap item."""
+    return {"inline_keyboard": [
+        [{"text": f"{label} {i + 1}", "callback_data": f"{prefix}:{i}"}]
+        for i in range(min(5, len(items)))
+    ]}
+
+
 def send_voice(token, chat_id, path):
     """Kirim file audio .wav sebagai voice note."""
     boundary = "----geokuiz" + uuid.uuid4().hex
