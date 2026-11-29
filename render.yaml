@@ -10,6 +10,6 @@ services:
       - key: OPENROUTER_KEY
         sync: false
       - key: OPENROUTER_MODEL
-        value: openrouter/auto
+        value: openai/gpt-4o-mini
       - key: WEBHOOK_SECRET
         value: geokuiz
