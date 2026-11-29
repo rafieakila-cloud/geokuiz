@@ -30,6 +30,7 @@ DI TELEGRAM
   /hint                 petunjuk berikutnya
   /skip                 lihat jawaban
   /score                lihat skor
+  /teori                mode tanya apa saja (OpenRouter)
   /help                 bantuan
 
 Foto diambil dari Wikipedia/Wikimedia. Gratis, tanpa install apa-apa.
@@ -89,7 +90,10 @@ def polling():
             updates = tg.get_updates(bot.token, offset)
             for update in updates:
                 offset = update["update_id"] + 1
-                bot.handle(update)
+                try:
+                    bot.handle(update)
+                except Exception as exc:
+                    print(f"[!] Update gagal: {type(exc).__name__}: {exc}")
         except tg.TelegramError as exc:
             print(f"[!] {exc} — coba lagi 3 detik")
             time.sleep(3)

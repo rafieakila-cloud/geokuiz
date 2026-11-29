@@ -10,6 +10,7 @@ COMMANDS = [
     ("skip", "Lihat jawaban & lanjut"),
     ("score", "Lihat skor kamu"),
     ("apikey", "Simpan API key OpenRouter"),
+    ("teori", "Tanya apa saja (mode Teori)"),
     ("help", "Bantuan"),
 ]
 
@@ -20,8 +21,8 @@ Tebak negara dari 5 foto dan ciri-cirinya!
 API key sudah siap otomatis — tidak perlu /apikey.
 Ketik /newquiz untuk mulai.
 
-Perintah: /newquiz • /hint • /skip • /score • /help
-Balasan bisa telat sampai 5 menit (bot jalan tiap 5 menit via GitHub Actions)."""
+Perintah: /newquiz • /hint • /skip • /score • /teori • /help
+Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
 class GeoBot:
@@ -66,16 +67,23 @@ class GeoBot:
 
         new_entry = quiz.new_entry(country, photos, lines)
         new_entry["options"] = options
+        new_entry["mode"] = "quiz"
+        new_entry["chat"] = []
         new_entry["total"] = entry.get("total", 0)
         new_entry["correct"] = entry.get("correct", 0)
         self.state[str(chat_id)] = new_entry
         self._save()
 
-        for index, url in enumerate(photos):
+        if photos:
             try:
-                tg.send_photo(self.token, chat_id, url, f"📷 Foto {index + 1}/5")
+                tg.send_media_group(self.token, chat_id, photos, "📷 5 foto negara ini")
             except tg.TelegramError as exc:
-                print(f"[!] Gagal kirim foto: {exc}")
+                print(f"[!] Album gagal, kirim satu-satu: {exc}")
+                for index, url in enumerate(photos):
+                    try:
+                        tg.send_photo(self.token, chat_id, url, f"📷 Foto {index + 1}/5")
+                    except tg.TelegramError:
+                        pass
 
         shown = lines[:3]
         text = (
@@ -109,6 +117,31 @@ class GeoBot:
         else:
             self._save()
             self._send(chat_id, f"✘ Belum tepat. Coba lagi, /hint, atau /skip.")
+
+    def _theory(self, chat_id, question):
+        entry = self.state.setdefault(str(chat_id), {})
+        entry["mode"] = "theory"
+        history = entry.setdefault("chat", [])
+        try:
+            answer = ai.chat(config.key(), config.model(), question, history[-6:])
+        except ai.AIError as exc:
+            self._send(chat_id, f"⚠ {exc}")
+            return
+        history.append({"role": "user", "content": question})
+        history.append({"role": "assistant", "content": answer})
+        self._save()
+        self._send(chat_id, answer, tg.action_keyboard())
+
+    def _theory_start(self, chat_id):
+        entry = self.state.setdefault(str(chat_id), {})
+        entry["mode"] = "theory"
+        entry.setdefault("chat", [])
+        self._save()
+        self._send(
+            chat_id,
+            "📚 Mode TEORI aktif. Tanya apa saja seputar geografi (atau topik lain). "
+            "Ketik /newquiz untuk kembali ke kuis.",
+        )
 
     def _hint(self, chat_id):
         entry = self.state.get(str(chat_id))
@@ -157,6 +190,8 @@ class GeoBot:
                 self._new_quiz(chat_id)
             elif data == "q:hint":
                 self._hint(chat_id)
+            elif data == "q:theory":
+                self._theory_start(chat_id)
             elif data == "q:skip":
                 entry = self.state.get(str(chat_id))
                 if entry and not entry.get("solved"):
@@ -210,6 +245,8 @@ class GeoBot:
             self._send(chat_id, "✔ Token bot disimpan di host.")
         elif command in ("/newquiz", "/new", "/quiz"):
             self._new_quiz(chat_id)
+        elif command == "/teori":
+            self._theory_start(chat_id)
         elif command == "/hint":
             self._hint(chat_id)
         elif command == "/skip":
@@ -224,4 +261,8 @@ class GeoBot:
             entry = self.state.get(str(chat_id), {})
             self._send(chat_id, f"🏆 Skor: {entry.get('correct', 0)}/{entry.get('total', 0)}")
         else:
-            self._answer(chat_id, text)
+            entry = self.state.get(str(chat_id))
+            if entry and entry.get("mode") == "theory":
+                self._theory(chat_id, text)
+            else:
+                self._answer(chat_id, text)

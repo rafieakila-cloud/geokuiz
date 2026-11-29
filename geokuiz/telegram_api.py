@@ -70,6 +70,20 @@ def send_photo(token, chat_id, url, caption=""):
     })
 
 
+def send_media_group(token, chat_id, urls, caption=""):
+    """Kirim semua foto dalam SATU pesan album (tidak dipisah)."""
+    media = []
+    for index, url in enumerate(urls):
+        item = {"type": "photo", "media": url}
+        if index == 0 and caption:
+            item["caption"] = caption[:1000]
+        media.append(item)
+    return call(token, "sendMediaGroup", data={
+        "chat_id": chat_id,
+        "media": media,
+    })
+
+
 def delete_message(token, chat_id, message_id):
     try:
         return call(token, "deleteMessage", data={
@@ -110,5 +124,8 @@ def action_keyboard():
             {"text": "💡 Petunjuk", "callback_data": "q:hint"},
             {"text": "⏭ Skip", "callback_data": "q:skip"},
         ],
-        [{"text": "🎲 Quiz baru", "callback_data": "q:new"}],
+        [
+            {"text": "🎲 Quiz baru", "callback_data": "q:new"},
+            {"text": "📚 Teori / Tanya", "callback_data": "q:theory"},
+        ],
     ]}

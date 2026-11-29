@@ -17,6 +17,11 @@ ciri-ciri yang dibuat AI. Dipakai dari HP, tanpa laptop.
 ```
 
 Jawaban boleh diketik bebas (Indonesia/Inggris) atau pilih tombol.
+5 foto dikirim **dalam satu album** (tidak dipisah), dan gambar peta/diagram
+sengaja disaring supaya tidak membocorkan jawaban.
+
+Tombol **📚 Teori / Tanya** (atau `/teori`) membuka mode ngobrol: kamu bisa
+bertanya apa saja dan dijawab lewat OpenRouter. Ketik `/newquiz` untuk kembali.
 
 ## Hosting otomatis: GitHub Actions (sudah disiapkan)
 

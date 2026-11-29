@@ -13,6 +13,9 @@ SKIP_WORDS = (
     "icon", "logo", "symbol", "button", "banner", "edit", "commons",
     "wikimedia", "crystal", "nuvola", "oxygen", "gnome", "free-icon",
     "flag of", "coat of arms", "seal of",
+    # peta/diagram itu "kunci" jawaban, jangan dikirim ke pemain
+    "map", "peta", "location", "lokasi", "geography", "geografi",
+    "diagram", "chart", "graph", "plaatje",
 )
 
 
@@ -61,8 +64,27 @@ def _thumbnails(titles):
 
 
 def photos(page_title, count=5) -> List[str]:
-    """Return sampai `count` URL foto dari halaman Wikipedia."""
-    urls = _thumbnails(_image_titles(page_title))
+    """Return sampai `count` URL foto dari Wikipedia (satu request saja)."""
+    params = {
+        "action": "query", "generator": "images", "titles": page_title,
+        "gimlimit": "80", "prop": "imageinfo", "iiprop": "url",
+        "iiurlwidth": "900", "format": "json",
+    }
+    urls = []
+    try:
+        data = _get(API + "?" + urllib.parse.urlencode(params))
+        for page in data.get("query", {}).get("pages", {}).values():
+            title = page.get("title", "").lower()
+            if not title.endswith((".jpg", ".jpeg", ".png")):
+                continue
+            if any(word in title for word in SKIP_WORDS):
+                continue
+            info = (page.get("imageinfo") or [{}])[0]
+            url = info.get("thumburl") or info.get("url")
+            if url and url not in urls:
+                urls.append(url)
+    except Exception:
+        pass
     if len(urls) < count:
         try:
             data = _get(SUMMARY + urllib.parse.quote(page_title))
