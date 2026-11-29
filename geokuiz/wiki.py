@@ -17,6 +17,14 @@ SKIP_WORDS = (
     "administrative", "boundary", "boundaries", "region", "country",
     "nations", "flag", "emblem", "seal", "coat of arms", "stamp", "coin",
     "plaatje", "svg", "gif",
+    # konten yang tidak diinginkan
+    "kpop", "k-pop", "concert", "idol", "bts", "blackpink", "music video",
+    "north korea", "korea utara", "pyongyang", "kim jong", "kim il",
+    "communist", "komunis", "soviet", "mao", "lenin", "stalin", "marx",
+    "propaganda", "red army", "political", "parliament", "election",
+    "nuclear", "missile", "war", "battle", "weapon", "soldier", "military",
+    "porn", "nude", "naked", "erotic", "sexual", "adult", "lingerie",
+    "playboy", "gore", "blood", "corpse", "dead body", "execution",
     # ikon & UI
     "icon", "logo", "symbol", "button", "banner", "edit", "commons",
     "wikimedia", "crystal", "nuvola", "oxygen", "gnome", "free-icon",
