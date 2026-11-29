@@ -2,7 +2,7 @@
 
 import random
 
-from . import ai, config, quiz, telegram_api as tg, wiki
+from . import ai, config, coords, quiz, telegram_api as tg, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 
@@ -11,6 +11,7 @@ COMMANDS = [
     ("hint", "Lihat petunjuk berikutnya"),
     ("skip", "Lihat jawaban & lanjut"),
     ("score", "Lihat skor kamu"),
+    ("createtoken", "Link bikin API key"),
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
     ("peta", "Buka GeoQuizMap"),
@@ -24,7 +25,7 @@ Tebak negara, provinsi, atau keajaiban dunia dari foto/ciri-ciri!
 Ketik /newquiz → pilih tipe → pilih pakai foto atau penjelasan saja.
 API key sudah siap otomatis — tidak perlu /apikey.
 
-Perintah: /newquiz • /hint • /skip • /score • /teori • /peta • /help
+Perintah: /createtoken • /newquiz • /peta • /teori • /score • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -109,6 +110,24 @@ class GeoBot:
         )
         self._send(chat_id, text, tg.answer_keyboard(options))
 
+    def _reveal(self, entry):
+        """Tambahkan koordinat & link Google Earth saat jawaban dibuka."""
+        return coords.info(entry.get("target", ""))
+
+    def _surprise(self, chat_id):
+        """Hadiah setelah token aktif: foto dunia acak + koordinat."""
+        place = quiz.pick("negara")
+        self._send(chat_id, f"🎁 Foto dunia acak untukmu: {place['name']}")
+        try:
+            photos = wiki.photos(place["wiki"])
+            if photos:
+                tg.send_media_group(self.token, chat_id, photos, f"📷 {place['name']}")
+        except Exception as exc:
+            print(f"[!] Foto hadiah gagal: {exc}")
+        detail = coords.info(place["name"])
+        if detail:
+            self._send(chat_id, detail, tg.action_keyboard())
+
     def _answer(self, chat_id, answer):
         entry = self.state.get(str(chat_id))
         if not entry:
@@ -127,6 +146,7 @@ class GeoBot:
                 chat_id,
                 f"✔ BENAR! Jawabannya {target}.\n"
                 f"Skor: {entry['correct']}/{entry['total']}\n\n"
+                + self._reveal(entry) + "\n\n"
                 "Ketik /newquiz untuk lanjut.",
                 tg.action_keyboard(),
             )
@@ -219,7 +239,11 @@ class GeoBot:
                 if entry and not entry.get("solved"):
                     entry["solved"] = True
                     self._save()
-                    self._send(chat_id, f"Jawabannya: {entry['target']}. Ketik /newquiz.")
+                    self._send(
+                        chat_id,
+                        f"Jawabannya: {entry['target']}.\n"
+                        + self._reveal(entry) + "\n\nKetik /newquiz untuk lanjut.",
+                    )
             elif data.startswith("a:"):
                 entry = self.state.get(str(chat_id))
                 options = entry.get("options", []) if entry else []
@@ -244,7 +268,18 @@ class GeoBot:
 
         if command in ("/start", "/help"):
             self._send(chat_id, WELCOME, tg.action_keyboard())
-        elif command == "/apikey":
+        elif command in ("/createtoken", "/createkey"):
+            self._send(
+                chat_id,
+                "🔑 BUAT TOKEN / API KEY\n\n"
+                "1. Buka https://openrouter.ai/keys\n"
+                "2. Daftar / login pakai email\n"
+                "3. Isi nama token, lalu klik Create Token\n"
+                "4. Salin token yang muncul (sk-or-...)\n"
+                "5. Kirim ke bot: /apikey <token>\n\n"
+                "Setelah itu bot langsung kasih foto dunia acak + koordinat Google Earth.",
+            )
+        elif command in ("/apikey", "/token"):
             parts = text.split(maxsplit=1)
             if len(parts) < 2 or not parts[1].strip():
                 self._send(chat_id, "Ketik: /apikey <sk-or-...>")
@@ -254,9 +289,9 @@ class GeoBot:
             tg.delete_message(self.token, chat_id, message["message_id"])
             self._send(
                 chat_id,
-                "✔ API key tersimpan. Tidak perlu diisi lagi selama host tidak di-redeploy.\n"
-                "Untuk permanen di Render, set Environment Variable OPENROUTER_KEY.",
+                "✔ Token tersimpan! Sekarang kamu bisa /newquiz, /teori, atau /peta.",
             )
+            self._surprise(chat_id)
         elif command == "/tokenbot":
             parts = text.split(maxsplit=1)
             if len(parts) < 2:
@@ -278,7 +313,11 @@ class GeoBot:
             if entry and not entry.get("solved"):
                 entry["solved"] = True
                 self._save()
-                self._send(chat_id, f"Jawabannya: {entry['target']}. Ketik /newquiz.")
+                self._send(
+                    chat_id,
+                    f"Jawabannya: {entry['target']}.\n"
+                    + self._reveal(entry) + "\n\nKetik /newquiz untuk lanjut.",
+                )
             else:
                 self._send(chat_id, "Ketik /newquiz untuk mulai.")
         elif command == "/score":

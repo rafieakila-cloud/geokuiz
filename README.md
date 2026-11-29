@@ -14,6 +14,8 @@ Peta ini memakai Leaflet + OpenStreetMap, bisa dibuka dari HP. Di bot, ketik `/p
 
 ```
 /start        → sapaan
+/createtoken  → link openrouter.ai/keys + cara bikin token
+/apikey <token> → token disimpan, langsung dapat foto dunia acak + koordinat
 /newquiz      → pilih tipe: Negara Dunia / Provinsi Dunia / Keajaiban Dunia
               → pilih: 📷 Pakai Foto atau 📝 Penjelasan Saja
 /hint         → ciri berikutnya

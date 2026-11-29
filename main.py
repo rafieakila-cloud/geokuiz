@@ -25,7 +25,8 @@ PAKAI
 
 DI TELEGRAM
   /start                sapaan
-  /apikey <sk-or-...>   simpan API key (sekali saja)
+  /createtoken          link & cara bikin token OpenRouter
+  /apikey <token>       simpan token (alias: /token)
   /newquiz              buat kuis baru
   /hint                 petunjuk berikutnya
   /skip                 lihat jawaban
