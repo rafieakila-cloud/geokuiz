@@ -43,6 +43,7 @@ COMMANDS = [
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
     ("pustaka", "Cari fakta di pustaka geografi"),
+    ("foto", "Cara pakai AI vision"),
     ("suara", "Suara TTS di /teori"),
     ("badge", "Lihat badge kamu"),
     ("mingguan", "Leaderboard mingguan"),
@@ -512,6 +513,47 @@ class GeoBot:
         print(f"✔ {total} update diproses")
         return total
 
+    def _find_place(self, name):
+        wanted = str(name).lower()
+        for items in quiz.CATEGORIES.values():
+            for item in items["items"]:
+                if wanted in item["name"].lower():
+                    return item
+                if any(wanted in alias.lower() for alias in item["aliases"]):
+                    return item
+        return None
+
+    def _handle_photo(self, chat_id, message):
+        photos = message.get("photo") or []
+        if not photos:
+            return
+        self._send(chat_id, "📸 Menganalisis foto dengan AI vision...")
+        file_id = photos[min(1, len(photos) - 1)]["file_id"]
+        hint = (message.get("caption") or "").strip()
+        try:
+            data = tg.download_file(self.token, file_id)
+            result = ai.vision(config.key(), config.model(), data, hint)
+        except (tg.TelegramError, ai.AIError) as exc:
+            self._send(chat_id, f"⚠ {exc}")
+            return
+        name = result["nama"]
+        place = self._find_place(name)
+        wiki_title = place["wiki"] if place else name
+        point = wiki.coordinates(wiki_title) or coords.PLACES.get(name)
+        lines = [
+            f"📸 HASIL AI VISION",
+            f"Tempat: {name}",
+            f"Negara: {result['negara']}",
+            f"Keyakinan: {result['keyakinan']}%",
+        ]
+        if result["keterangan"]:
+            lines.append(result["keterangan"])
+        if point:
+            lines.append(coords.info(name if not place else place["name"], point))
+        else:
+            lines.append("Koordinat belum ada di pustaka Geokuiz.")
+        self._send(chat_id, "\n".join(lines), tg.action_keyboard())
+
     def handle(self, update):
         callback = update.get("callback_query")
         if callback:
@@ -618,6 +660,9 @@ class GeoBot:
             return
         chat_id = message.get("chat", {}).get("id")
         self._remember_user(chat_id, message.get("from"))
+        if message.get("photo"):
+            self._handle_photo(chat_id, message)
+            return
         text = (message.get("text") or "").strip()
         if chat_id is None or not text:
             return
@@ -671,6 +716,13 @@ class GeoBot:
             self._send(chat_id, achievements.badges(chat_id))
         elif command in ("/mingguan", "/weekly"):
             self._send(chat_id, achievements.weekly_text())
+        elif command == "/foto":
+            self._send(
+                chat_id,
+                "📸 KIRIM FOTO ke bot ini — AI akan menebak tempat/landmarknya, "
+                "lalu menampilkan koordinat dan link Google Earth.\n"
+                "Boleh tambah caption sebagai petunjuk.",
+            )
         elif command == "/pustaka":
             parts = text.split(maxsplit=1)
             query = parts[1].strip() if len(parts) > 1 else ""

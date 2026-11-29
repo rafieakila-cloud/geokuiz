@@ -94,6 +94,20 @@ def delete_message(token, chat_id, message_id):
         return None
 
 
+def get_file(token, file_id):
+    return call(token, "getFile", params={"file_id": file_id}, timeout=20)
+
+
+def download_file(token, file_id):
+    info = get_file(token, file_id)
+    path = info.get("file_path")
+    if not path:
+        raise TelegramError("File path tidak ditemukan")
+    url = f"https://api.telegram.org/file/bot{token}/{path}"
+    with urllib.request.urlopen(url, timeout=30) as response:
+        return response.read()
+
+
 def send_audio(token, chat_id, url, title="", performer=""):
     """Kirim stream audio sebagai pesan audio (diputar di dalam chat)."""
     return call(token, "sendAudio", data={

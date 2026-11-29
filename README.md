@@ -22,6 +22,7 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /profile      → lihat akun
 /history      → riwayat percakapan (tersimpan permanen di SQLite)
 /pustaka <topik> → cari fakta dari pustaka geografi (RAG)
+/foto         → cara pakai AI vision: kirim foto, AI nebak lokasi + koordinat
 /suara [mati] → nyalakan/matikan suara TTS di /teori
 /badge        → lihat badge pencapaian
 /mingguan     → leaderboard mingguan

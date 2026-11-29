@@ -30,6 +30,7 @@ DI TELEGRAM
   /profile              lihat akun
   /history              riwayat percakapan (SQLite)
   /pustaka <topik>      cari fakta geografi (RAG)
+  /foto                 cara pakai AI vision (kirim foto)
   /suara [mati]         suara TTS di /teori
   /badge                lihat badge
   /mingguan             leaderboard mingguan

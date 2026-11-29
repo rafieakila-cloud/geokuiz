@@ -168,6 +168,63 @@ def boss_questions(key, model, category="Negara Dunia", count=9):
     return result[:count]
 
 
+def vision(key, model, image_bytes, hint=""):
+    """Kenali lokasi/landmark dari foto (OpenRouter vision)."""
+    if not key:
+        raise AIError("API key belum ada")
+    import base64
+    encoded = base64.b64encode(image_bytes).decode("ascii")
+    system = (
+        "Kamu adalah ahli geografi dan pengenal landmark. "
+        "Identifikasi tempat di foto. Balas HANYA JSON: "
+        '{"nama":"...","negara":"...","keyakinan":0-100,"keterangan":"..."}. '
+        "Jangan pakai tanda bintang. Kalau ragu, beri keyakinan rendah."
+    )
+    user_content = [
+        {"type": "text", "text": "Identifikasi lokasi/landmark dalam foto ini." + (f" Petunjuk: {hint}" if hint else "")},
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}},
+    ]
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_content},
+        ],
+        "temperature": 0.2,
+        "max_tokens": 300,
+    }
+    request = urllib.request.Request(
+        URL, data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + key,
+            "HTTP-Referer": "https://github.com/geokuiz-bot",
+            "X-Title": "GeoQuiz Vision",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            data = json.load(response)
+        content = (data["choices"][0]["message"].get("content") or "").strip()
+    except urllib.error.HTTPError as exc:
+        raise AIError(f"OpenRouter HTTP {exc.code}")
+    except Exception as exc:
+        raise AIError(f"Gagal menghubungi OpenRouter: {exc}")
+    start, end = content.find("{"), content.rfind("}")
+    if start >= 0 and end > start:
+        try:
+            parsed = json.loads(content[start:end + 1])
+            return {
+                "nama": clean(parsed.get("nama", "-")).strip()[:80],
+                "negara": clean(parsed.get("negara", "-")).strip()[:60],
+                "keyakinan": parsed.get("keyakinan", 0),
+                "keterangan": clean(parsed.get("keterangan", "")).strip()[:300],
+            }
+        except Exception:
+            pass
+    return {"nama": clean(content)[:80] or "-", "negara": "-", "keyakinan": 0, "keterangan": ""}
+
+
 def chat(key, model, question, history=None, context=""):
     """Mode Teori: tanya apa saja, dijawab AI OpenRouter."""
     if not key:
