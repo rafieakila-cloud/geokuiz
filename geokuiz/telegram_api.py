@@ -112,16 +112,19 @@ def media_keyboard(items, prefix, label="PUTAR"):
     ]}
 
 
-def send_voice(token, chat_id, path):
-    """Kirim file audio .wav sebagai voice note."""
+def send_voice(token, chat_id, path, filename=None, content_type=None):
+    """Kirim file audio sebagai voice note."""
+    import os
     boundary = "----geokuiz" + uuid.uuid4().hex
+    filename = filename or os.path.basename(path)
+    content_type = content_type or "audio/mpeg"
     with open(path, "rb") as handle:
         audio = handle.read()
     body = (
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n"
         f"{chat_id}\r\n"
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"voice\"; filename=\"boss.wav\"\r\n"
-        "Content-Type: audio/wav\r\n\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"voice\"; filename=\"{filename}\"\r\n"
+        f"Content-Type: {content_type}\r\n\r\n"
     ).encode() + audio + f"\r\n--{boundary}--\r\n".encode()
     url = BASE + token + "/sendVoice"
     request = urllib.request.Request(

@@ -20,7 +20,10 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /login <nama> → login GeogQuiz (2FA demo), bot panggil nama & AI ingat history
 /logout       → keluar akun
 /profile      → lihat akun
-/history      → lihat riwayat percakapan
+/history      → riwayat percakapan (tersimpan permanen di SQLite)
+/suara [mati] → nyalakan/matikan suara TTS di /teori
+/badge        → lihat badge pencapaian
+/mingguan     → leaderboard mingguan
 /createtoken  → link website generator token GeoQuiz (klik Buat Token, salin)
 /token <GK-...> → token dipakai, langsung dapat foto dunia acak + koordinat
 /apikey <key> → opsional, API key OpenRouter untuk mode Teori

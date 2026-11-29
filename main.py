@@ -28,7 +28,10 @@ DI TELEGRAM
   /login <username>     login GeogQuiz (2FA demo)
   /logout               keluar akun
   /profile              lihat akun
-  /history              riwayat percakapan
+  /history              riwayat percakapan (SQLite)
+  /suara [mati]         suara TTS di /teori
+  /badge                lihat badge
+  /mingguan             leaderboard mingguan
   /start                sapaan
   /createtoken          link generator token GeoQuiz
   /token <GK-...>       pakai token dari website

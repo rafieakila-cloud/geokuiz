@@ -38,6 +38,10 @@ DEFAULT_MODEL = "openai/gpt-4o-mini"
 _lock = threading.Lock()
 
 
+def ensure_dirs():
+    ensure()
+
+
 def ensure():
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -93,6 +97,15 @@ def play_token():
         return PLAY_TOKEN_FILE.read_text(encoding="utf-8").strip() if PLAY_TOKEN_FILE.exists() else ""
     except Exception:
         return ""
+
+
+def add_boss_win(chat_id):
+    scores = load_scores()
+    record = scores.setdefault(today(), {}).setdefault(str(chat_id), {
+        "name": str(chat_id), "correct": 0, "total": 0, "boss": 0
+    })
+    record["boss"] = record.get("boss", 0) + 1
+    save_scores(scores)
 
 
 def load_state():

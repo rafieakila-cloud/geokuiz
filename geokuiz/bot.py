@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import accounts, adventure, ai, beep, config, coords, funplaces, quiz, telegram_api as tg, web, wiki
+from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, quiz, telegram_api as tg, tts, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -42,6 +42,9 @@ COMMANDS = [
     ("logout", "Keluar akun"),
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
+    ("suara", "Suara TTS di /teori"),
+    ("badge", "Lihat badge kamu"),
+    ("mingguan", "Leaderboard mingguan"),
     ("help", "Bantuan"),
 ]
 
@@ -250,6 +253,8 @@ class GeoBot:
         if index >= entry["total"]:
             score = entry["score"]
             result = "🏆 BOSS DIKALAHKAN!" if score >= 7 else "💀 Boss menang. Coba lagi!"
+            if score >= 7:
+                config.add_boss_win(chat_id)
             self.state.pop(str(chat_id), None)
             self._save()
             self._send(chat_id, f"{result} Skor: {score}/{entry['total']}\nKetik /bos untuk rematch.")
@@ -404,7 +409,7 @@ class GeoBot:
             )
             if boss_ready:
                 try:
-                    tg.send_voice(self.token, chat_id, beep.boss_beep())
+                    tg.send_voice(self.token, chat_id, beep.boss_beep(), "boss.wav", "audio/wav")
                 except Exception as exc:
                     print(f"[!] Suara bos gagal: {exc}")
                 self._send(
@@ -415,6 +420,16 @@ class GeoBot:
         else:
             self._save()
             self._send(chat_id, f"✘ Belum tepat. Coba lagi, /hint, atau /skip.")
+
+    def _voice(self, chat_id, text):
+        if db.setting(f"suara:{chat_id}", "on") != "on":
+            return
+        try:
+            path = tts.voice_file(text)
+            if path:
+                tg.send_voice(self.token, chat_id, path, "geokuiz.mp3", "audio/mpeg")
+        except Exception as exc:
+            print(f"[!] TTS gagal: {exc}")
 
     def _theory(self, chat_id, question):
         entry = self.state.setdefault(str(chat_id), {})
@@ -445,6 +460,7 @@ class GeoBot:
             history.append({"role": "assistant", "content": answer})
             self._save()
         self._send(chat_id, answer, tg.action_keyboard())
+        self._voice(chat_id, answer)
 
     def _theory_start(self, chat_id):
         entry = self.state.setdefault(str(chat_id), {})
@@ -638,6 +654,19 @@ class GeoBot:
                 )
             else:
                 self._send(chat_id, "Belum login. Ketik /login <username>.")
+        elif command == "/suara":
+            parts = text.split(maxsplit=1)
+            mode = parts[1].strip().lower() if len(parts) > 1 else ""
+            if mode in ("mati", "off", "0"):
+                db.set_setting(f"suara:{chat_id}", "off")
+                self._send(chat_id, "🔇 Suara TTS dimatikan.")
+            else:
+                db.set_setting(f"suara:{chat_id}", "on")
+                self._send(chat_id, "🔊 Suara TTS aktif di /teori. Matikan dengan /suara mati.")
+        elif command == "/badge":
+            self._send(chat_id, achievements.badges(chat_id))
+        elif command in ("/mingguan", "/weekly"):
+            self._send(chat_id, achievements.weekly_text())
         elif command == "/history":
             items = accounts.history(chat_id, 8)
             if not items:
