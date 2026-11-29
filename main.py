@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Quiz Geografi Bot — CLI & entry point."""
+
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from geokuiz import config, telegram_api as tg  # noqa: E402
+from geokuiz.bot import COMMANDS, GeoBot  # noqa: E402
+from geokuiz import __version__  # noqa: E402
+
+HELP = """QUIZ GEOGRAFI BOT — tebak negara dari 5 foto & ciri-ciri
+
+PAKAI
+  geokuiz               jalankan webhook server (untuk cloud/Render)
+  geokuiz polling       jalankan long polling (untuk coba di WSL)
+  geokuiz setup         lihat status konfigurasi
+  geokuiz check         cek token bot & API key
+  geokuiz bantuan       tampilkan ini
+
+DI TELEGRAM
+  /start                sapaan
+  /apikey <sk-or-...>   simpan API key (sekali saja)
+  /newquiz              buat kuis baru
+  /hint                 petunjuk berikutnya
+  /skip                 lihat jawaban
+  /score                lihat skor
+  /help                 bantuan
+
+Foto diambil dari Wikipedia/Wikimedia. Gratis, tanpa install apa-apa.
+"""
+
+
+def setup():
+    info = config.status()
+    print("GEOKUIZ / SETUP")
+    print(f"Folder      : {info['config']}")
+    print(f"Token bot   : {'✔ ada' if info['token'] else '✘ belum ada'}")
+    print(f"API key     : {'✔ ada' if info['key'] else '✘ belum ada'}"
+          + (" (dari environment)" if info["key_dari_env"] else ""))
+    print(f"Model       : {info['model']}")
+    if not info["token"]:
+        print("\nAmbil token dari @BotFather (/newbot), lalu set:")
+        print("  export TELEGRAM_TOKEN=...")
+        print("Atau di Telegram: /tokenbot <token> saat bot jalan.")
+    if not info["key"]:
+        print("\nKetik di Telegram: /apikey <sk-or-...>")
+    return 0
+
+
+def check():
+    info = config.status()
+    problems = []
+    if not info["token"]:
+        problems.append("TELEGRAM_TOKEN belum ada")
+    else:
+        try:
+            me = tg.get_me(config.token())
+            print(f"✔ Telegram: @{me.get('username', '?')}")
+        except tg.TelegramError as exc:
+            problems.append(str(exc))
+    if not info["key"]:
+        problems.append("API key OpenRouter belum ada")
+    else:
+        print("✔ API key OpenRouter terbaca")
+    if problems:
+        for item in problems:
+            print("❌ " + item)
+        return 1
+    print("✔ Siap. Jalankan: geokuiz")
+    return 0
+
+
+def polling():
+    bot = GeoBot()
+    if not bot.token:
+        print("TELEGRAM_TOKEN belum ada. Lihat: geokuiz setup")
+        return 1
+    tg.set_commands(bot.token, COMMANDS)
+    print("✔ Polling aktif. Ctrl+C untuk berhenti.")
+    offset = None
+    while True:
+        try:
+            updates = tg.get_updates(bot.token, offset)
+            for update in updates:
+                offset = update["update_id"] + 1
+                bot.handle(update)
+        except tg.TelegramError as exc:
+            print(f"[!] {exc} — coba lagi 3 detik")
+            time.sleep(3)
+        except KeyboardInterrupt:
+            print("\nBerhenti.")
+            break
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    command = args[0].lower() if args else "server"
+    rest = args[1:]
+    if command == "server":
+        from server import main as serve
+        serve()
+        return 0
+    if command == "polling":
+        return polling()
+    if command == "setup":
+        return setup()
+    if command == "check":
+        return check()
+    if command in ("bantuan", "help", "-h", "--help"):
+        print(HELP)
+        return 0
+    if command == "--version":
+        print(__version__)
+        return 0
+    print(f"Perintah tidak dikenal: {command}\n")
+    print(HELP)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

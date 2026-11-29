@@ -1,0 +1,80 @@
+# QUIZ GEOGRAFI BOT — Geokuiz
+
+Bot Telegram yang menebak negara dari **5 foto asli** (Wikipedia/Wikimedia) +
+ciri-ciri yang dibuat AI. Dipakai dari HP, tanpa laptop.
+
+## Alur di Telegram
+
+```
+/start        → sapaan
+/apikey <key> → simpan API key OpenRouter (sekali saja, pesan dihapus)
+/newquiz      → 5 foto + 3 ciri, tebak negara
+/hint         → ciri berikutnya
+/skip         → lihat jawaban
+/score        → skor kamu
+```
+
+Jawaban boleh diketik bebas (Indonesia/Inggris) atau pilih tombol.
+
+## Deploy ke Render (GRATIS, jalan 24/7)
+
+Bot Telegram **tidak bisa jalan hanya di HP** — programnya harus nyala di server.
+Render gratis bisa dipakai supaya bot jalan terus tanpa laptop kamu.
+
+1. Buat akun di **https://render.com** (pakai GitHub)
+2. Upload folder ini ke GitHub (repo baru, misal `geokuiz`)
+3. Di Render → **New → Web Service** → pilih repo itu
+4. Isi:
+   - **Runtime**: Python 3
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `python3 server.py`
+   - **Plan**: Free
+5. Tambah **Environment Variables**:
+   | Key | Value |
+   |---|---|
+   | `TELEGRAM_TOKEN` | token dari @BotFather |
+   | `OPENROUTER_KEY` | `sk-or-...` (biar permanen) |
+   | `WEBHOOK_SECRET` | `geokuiz` (bebas) |
+6. Klik **Create Web Service**, tunggu sampai `Live`
+7. Buka Telegram, ketik `/newquiz` ke bot kamu
+
+`render.yaml` sudah disiapkan — Render bisa otomatis membacanya.
+
+### Catatan Render gratis
+
+- Service **tidak aktif setelah ~15 menit sepi**. Pesan pertama bisa lambat
+  (±1 menit) karena server sedang bangun. Normal.
+- File di Render **bersifat sementara**. API key yang diketik lewat `/apikey`
+  bisa hilang saat restart — untuk permanen pakai Environment Variable
+  `OPENROUTER_KEY` (langkah 5).
+- Token bot juga sebaiknya lewat `TELEGRAM_TOKEN`, bukan disimpan di file.
+
+## Ambil token bot
+
+1. Telegram → cari **@BotFather** → `/newbot`
+2. Nama tampilan: `Geokuiz`
+3. Username: misal `geokuiz_bot` (wajib diakhiri `bot`)
+4. Salin token yang dikirim BotFather ke `TELEGRAM_TOKEN`
+
+Jangan bagikan token. Kalau bocor: `/revoke` di BotFather.
+
+## API key OpenRouter
+
+- Dapat di https://openrouter.ai/keys
+- Bisa diketik di Telegram: `/apikey sk-or-...`
+- Atau diset permanen sebagai `OPENROUTER_KEY` di Render
+
+## Install lokal (WSL, untuk coba)
+
+```bash
+bash "/mnt/d/code project/geokuiz/install-geokuiz.sh"
+geokuiz setup
+export TELEGRAM_TOKEN=...
+export OPENROUTER_KEY=...
+geokuiz polling
+```
+
+## Kenapa foto bisa gratis?
+
+Foto diambil dari Wikipedia/Wikimedia API — tidak perlu API key gambar dan tidak
+perlu download compiler/library tambahan. Semua pakai Python stdlib.

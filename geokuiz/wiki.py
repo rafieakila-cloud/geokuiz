@@ -1,0 +1,74 @@
+"""Ambil 5 foto negara dari Wikipedia/Wikimedia — gratis, tanpa API key."""
+
+import json
+import urllib.parse
+import urllib.request
+from typing import List
+
+API = "https://en.wikipedia.org/w/api.php"
+SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
+HEADERS = {"User-Agent": "GeokuizBot/0.1 (quiz geografi Telegram)"}
+
+SKIP_WORDS = (
+    "icon", "logo", "symbol", "button", "banner", "edit", "commons",
+    "wikimedia", "crystal", "nuvola", "oxygen", "gnome", "free-icon",
+    "flag of", "coat of arms", "seal of",
+)
+
+
+def _get(url):
+    request = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+def _image_titles(page_title):
+    params = {
+        "action": "query", "titles": page_title,
+        "prop": "images", "imlimit": "120", "format": "json",
+    }
+    data = _get(API + "?" + urllib.parse.urlencode(params))
+    pages = data.get("query", {}).get("pages", {})
+    result = []
+    for page in pages.values():
+        for image in page.get("images", []):
+            title = image.get("title", "")
+            lowered = title.lower()
+            if not lowered.endswith((".jpg", ".jpeg", ".png")):
+                continue
+            if any(word in lowered for word in SKIP_WORDS):
+                continue
+            result.append(title)
+    return result[:8]
+
+
+def _thumbnails(titles):
+    if not titles:
+        return []
+    params = {
+        "action": "query", "titles": "|".join(titles),
+        "prop": "imageinfo", "iiprop": "url",
+        "iiurlwidth": "900", "format": "json",
+    }
+    data = _get(API + "?" + urllib.parse.urlencode(params))
+    result = []
+    for page in data.get("query", {}).get("pages", {}).values():
+        info = (page.get("imageinfo") or [{}])[0]
+        url = info.get("thumburl") or info.get("url")
+        if url:
+            result.append(url)
+    return result
+
+
+def photos(page_title, count=5) -> List[str]:
+    """Return sampai `count` URL foto dari halaman Wikipedia."""
+    urls = _thumbnails(_image_titles(page_title))
+    if len(urls) < count:
+        try:
+            data = _get(SUMMARY + urllib.parse.quote(page_title))
+            thumbnail = (data.get("thumbnail") or {}).get("source")
+            if thumbnail and thumbnail not in urls:
+                urls.append(thumbnail)
+        except Exception:
+            pass
+    return urls[:count]

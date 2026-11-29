@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: geokuiz
+    runtime: python3
+    buildCommand: "pip install --no-cache-dir -r requirements.txt"
+    startCommand: "python3 server.py"
+    envVars:
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: OPENROUTER_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/auto
+      - key: WEBHOOK_SECRET
+        value: geokuiz

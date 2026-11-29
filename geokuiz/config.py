@@ -1,0 +1,85 @@
+"""Konfigurasi & state kuis (file lokal + environment variable)."""
+
+import json
+import os
+import threading
+from pathlib import Path
+
+CONFIG_DIR = Path.home() / ".geokuiz"
+KEY_FILE = CONFIG_DIR / "key.txt"
+TOKEN_FILE = CONFIG_DIR / "token.txt"
+STATE_FILE = CONFIG_DIR / "state.json"
+
+DEFAULT_MODEL = "openrouter/auto"
+_lock = threading.Lock()
+
+
+def ensure():
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def key():
+    value = os.environ.get("OPENROUTER_KEY", "").strip()
+    if value:
+        return value
+    try:
+        return KEY_FILE.read_text(encoding="utf-8").strip() if KEY_FILE.exists() else ""
+    except Exception:
+        return ""
+
+
+def token():
+    value = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    if value:
+        return value
+    try:
+        return TOKEN_FILE.read_text(encoding="utf-8").strip() if TOKEN_FILE.exists() else ""
+    except Exception:
+        return ""
+
+
+def model():
+    return os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+
+
+def _write(path, value):
+    ensure()
+    path.write_text(value.strip(), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except Exception:
+        pass
+
+
+def save_key(value):
+    _write(KEY_FILE, value)
+
+
+def save_token(value):
+    _write(TOKEN_FILE, value)
+
+
+def load_state():
+    ensure()
+    if not STATE_FILE.exists():
+        return {}
+    try:
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def save_state(state):
+    ensure()
+    with _lock:
+        STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def status():
+    return {
+        "config": str(CONFIG_DIR),
+        "token": bool(token()),
+        "key": bool(key()),
+        "key_dari_env": bool(os.environ.get("OPENROUTER_KEY", "").strip()),
+        "model": model(),
+    }

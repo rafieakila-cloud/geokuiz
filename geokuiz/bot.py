@@ -1,0 +1,203 @@
+"""Logika Quiz Geografi Bot."""
+
+import random
+
+from . import ai, config, quiz, telegram_api as tg, wiki
+
+COMMANDS = [
+    ("newquiz", "Buat kuis baru"),
+    ("hint", "Lihat petunjuk berikutnya"),
+    ("skip", "Lihat jawaban & lanjut"),
+    ("score", "Lihat skor kamu"),
+    ("apikey", "Simpan API key OpenRouter"),
+    ("help", "Bantuan"),
+]
+
+WELCOME = """🌍 QUIZ GEOGRAFI BOT
+
+Tebak negara dari 5 foto dan ciri-cirinya!
+
+Ketik /apikey <sk-or-...> sekali saja (key tersimpan), lalu /newquiz.
+Perintah: /newquiz • /hint • /skip • /score • /help"""
+
+
+class GeoBot:
+    def __init__(self, token=None):
+        self.token = token or config.token()
+        self.state = config.load_state()
+
+    def _save(self):
+        config.save_state(self.state)
+
+    def _send(self, chat_id, text, markup=None):
+        try:
+            tg.send_message(self.token, chat_id, text, markup)
+        except tg.TelegramError as exc:
+            print(f"[!] Gagal kirim: {exc}")
+
+    def _new_quiz(self, chat_id):
+        entry = self.state.get(str(chat_id), {})
+        country = quiz.pick(entry.get("target"))
+        self._send(chat_id, "⏳ Menyiapkan 5 foto dan ciri-ciri...");
+        try:
+            photos = wiki.photos(country["wiki"])
+        except Exception as exc:
+            print(f"[!] Wikipedia gagal: {exc}")
+            photos = []
+        try:
+            lines = ai.clues(config.key(), config.model(), country["name"])
+        except ai.AIError as exc:
+            print(f"[!] AI gagal: {exc}")
+            lines = [
+                f"Negara ini berada di benua yang luas.",
+                "Ibu kotanya terkenal di dunia.",
+                "Tebak dari 5 foto yang dikirim.",
+                "Negara ini punya ciri khas yang kuat.",
+                "Coba perhatikan bendera dan landmark-nya.",
+            ]
+
+        others = [item["name"] for item in quiz.COUNTRIES
+                  if item["name"] != country["name"]]
+        options = [country["name"]] + random.sample(others, 3)
+        random.shuffle(options)
+
+        new_entry = quiz.new_entry(country, photos, lines)
+        new_entry["options"] = options
+        new_entry["total"] = entry.get("total", 0)
+        new_entry["correct"] = entry.get("correct", 0)
+        self.state[str(chat_id)] = new_entry
+        self._save()
+
+        for index, url in enumerate(photos):
+            try:
+                tg.send_photo(self.token, chat_id, url, f"📷 Foto {index + 1}/5")
+            except tg.TelegramError as exc:
+                print(f"[!] Gagal kirim foto: {exc}")
+
+        shown = lines[:3]
+        text = (
+            "🌍 QUIZ GEOGRAFI\n\n"
+            + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(shown))
+            + "\n\nTebak negara mana! (ketik atau pilih tombol)"
+        )
+        self._send(chat_id, text, tg.answer_keyboard(options))
+
+    def _answer(self, chat_id, answer):
+        entry = self.state.get(str(chat_id))
+        if not entry:
+            self._send(chat_id, "Belum ada kuis. Ketik /newquiz.")
+            return
+        if entry.get("solved"):
+            self._send(chat_id, "Kuis ini selesai. Ketik /newquiz untuk yang baru.")
+            return
+        entry["total"] += 1
+        target = entry["target"]
+        if quiz.is_correct(target, answer):
+            entry["correct"] += 1
+            entry["solved"] = True
+            self._save()
+            self._send(
+                chat_id,
+                f"✔ BENAR! Jawabannya {target}.\n"
+                f"Skor: {entry['correct']}/{entry['total']}\n\n"
+                "Ketik /newquiz untuk lanjut.",
+                tg.action_keyboard(),
+            )
+        else:
+            self._save()
+            self._send(chat_id, f"✘ Belum tepat. Coba lagi, /hint, atau /skip.")
+
+    def _hint(self, chat_id):
+        entry = self.state.get(str(chat_id))
+        if not entry:
+            self._send(chat_id, "Belum ada kuis. Ketik /newquiz.")
+            return
+        lines = entry.get("clues", [])
+        index = entry.get("hint", 0) + 3
+        if index < len(lines):
+            entry["hint"] += 1
+            self._save()
+            self._send(chat_id, f"💡 Petunjuk tambahan:\n{lines[index]}")
+        else:
+            self._send(chat_id, "Petunjuk sudah habis. Coba /skip untuk lihat jawaban.")
+
+    def handle(self, update):
+        callback = update.get("callback_query")
+        if callback:
+            chat_id = callback.get("message", {}).get("chat", {}).get("id")
+            data = callback.get("data", "")
+            tg.answer_callback(self.token, callback.get("id", ""))
+            if chat_id is None:
+                return
+            if data == "q:new":
+                self._new_quiz(chat_id)
+            elif data == "q:hint":
+                self._hint(chat_id)
+            elif data == "q:skip":
+                entry = self.state.get(str(chat_id))
+                if entry and not entry.get("solved"):
+                    entry["solved"] = True
+                    self._save()
+                    self._send(chat_id, f"Jawabannya: {entry['target']}. Ketik /newquiz.")
+            elif data.startswith("a:"):
+                entry = self.state.get(str(chat_id))
+                options = entry.get("options", []) if entry else []
+                try:
+                    index = int(data[2:])
+                    answer = options[index] if 0 <= index < len(options) else ""
+                except ValueError:
+                    answer = ""
+                if answer:
+                    self._answer(chat_id, answer)
+            return
+
+        message = update.get("message")
+        if not message:
+            return
+        chat_id = message.get("chat", {}).get("id")
+        text = (message.get("text") or "").strip()
+        if chat_id is None or not text:
+            return
+        lowered = text.lower()
+        command = lowered.split()[0]
+
+        if command in ("/start", "/help"):
+            self._send(chat_id, WELCOME, tg.action_keyboard())
+        elif command == "/apikey":
+            parts = text.split(maxsplit=1)
+            if len(parts) < 2 or not parts[1].strip():
+                self._send(chat_id, "Ketik: /apikey <sk-or-...>")
+                return
+            value = parts[1].strip()
+            config.save_key(value)
+            tg.delete_message(self.token, chat_id, message["message_id"])
+            self._send(
+                chat_id,
+                "✔ API key tersimpan. Tidak perlu diisi lagi selama host tidak di-redeploy.\n"
+                "Untuk permanen di Render, set Environment Variable OPENROUTER_KEY.",
+            )
+        elif command == "/tokenbot":
+            parts = text.split(maxsplit=1)
+            if len(parts) < 2:
+                self._send(chat_id, "Ketik: /tokenbot <token BotFather>")
+                return
+            config.save_token(parts[1].strip())
+            tg.delete_message(self.token, chat_id, message["message_id"])
+            self._send(chat_id, "✔ Token bot disimpan di host.")
+        elif command in ("/newquiz", "/new", "/quiz"):
+            self._new_quiz(chat_id)
+        elif command == "/hint":
+            self._hint(chat_id)
+        elif command == "/skip":
+            entry = self.state.get(str(chat_id))
+            if entry and not entry.get("solved"):
+                entry["solved"] = True
+                self._save()
+                self._send(chat_id, f"Jawabannya: {entry['target']}. Ketik /newquiz.")
+            else:
+                self._send(chat_id, "Ketik /newquiz untuk mulai.")
+        elif command == "/score":
+            entry = self.state.get(str(chat_id), {})
+            self._send(chat_id, f"🏆 Skor: {entry.get('correct', 0)}/{entry.get('total', 0)}")
+        else:
+            self._answer(chat_id, text)
