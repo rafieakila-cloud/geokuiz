@@ -1,4 +1,10 @@
 __pycache__/
 *.pyc
+state.json
+scores.json
+subscribers.json
+key.txt
+.play_token
+boss.wav
 .geokuiz/
 .env
