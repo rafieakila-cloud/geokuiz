@@ -111,6 +111,25 @@ def set_commands(token, commands):
         return None
 
 
+def category_keyboard():
+    return {"inline_keyboard": [
+        [
+            {"text": "🌍 Negara Dunia", "callback_data": "cat:negara"},
+            {"text": "🗺 Provinsi Dunia", "callback_data": "cat:provinsi"},
+        ],
+        [{"text": "🏛 Keajaiban Dunia", "callback_data": "cat:keajaiban"}],
+    ]}
+
+
+def mode_keyboard(category):
+    return {"inline_keyboard": [
+        [
+            {"text": "📷 Pakai Foto", "callback_data": f"mode:foto:{category}"},
+            {"text": "📝 Penjelasan Saja", "callback_data": f"mode:teks:{category}"},
+        ]
+    ]}
+
+
 def answer_keyboard(labels):
     return {"inline_keyboard": [
         [{"text": label, "callback_data": f"a:{index}"}]

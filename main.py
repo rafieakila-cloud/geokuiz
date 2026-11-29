@@ -31,6 +31,7 @@ DI TELEGRAM
   /skip                 lihat jawaban
   /score                lihat skor
   /teori                mode tanya apa saja (OpenRouter)
+  /peta                 buka GeoQuizMap (Leaflet gratis)
   /help                 bantuan
 
 Foto diambil dari Wikipedia/Wikimedia. Gratis, tanpa install apa-apa.

@@ -10,12 +10,16 @@ SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
 HEADERS = {"User-Agent": "GeokuizBot/0.1 (quiz geografi Telegram)"}
 
 SKIP_WORDS = (
+    # peta / lokasi / diagram = "kunci" jawaban, JANGAN dikirim
+    "map", "peta", "location", "locator", "lokasi", "geography",
+    "geografi", "diagram", "chart", "graph", "globe", "world", "earth",
+    "satellite", "outline", "blank", "atlas", "topograph", "physical",
+    "administrative", "boundary", "boundaries", "region", "country",
+    "nations", "flag", "emblem", "seal", "coat of arms", "stamp", "coin",
+    "plaatje", "svg", "gif",
+    # ikon & UI
     "icon", "logo", "symbol", "button", "banner", "edit", "commons",
     "wikimedia", "crystal", "nuvola", "oxygen", "gnome", "free-icon",
-    "flag of", "coat of arms", "seal of",
-    # peta/diagram itu "kunci" jawaban, jangan dikirim ke pemain
-    "map", "peta", "location", "lokasi", "geography", "geografi",
-    "diagram", "chart", "graph", "plaatje",
 )
 
 
@@ -85,12 +89,5 @@ def photos(page_title, count=5) -> List[str]:
                 urls.append(url)
     except Exception:
         pass
-    if len(urls) < count:
-        try:
-            data = _get(SUMMARY + urllib.parse.quote(page_title))
-            thumbnail = (data.get("thumbnail") or {}).get("source")
-            if thumbnail and thumbnail not in urls:
-                urls.append(thumbnail)
-        except Exception:
-            pass
+    # Sengaja TIDAK pakai thumbnail halaman: sering berupa peta/bendera.
     return urls[:count]

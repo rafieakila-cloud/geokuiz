@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoQuizMap — Peta Kuis Geografi</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --panel: rgba(255,255,255,.86);
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #007aff;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); overflow: hidden;
+  }
+  #app { display: flex; height: 100%; }
+  #sidebar {
+    width: 330px; flex: none; padding: 18px; display: flex; flex-direction: column;
+    gap: 12px; background: var(--panel); backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(0,0,0,.07); z-index: 500;
+  }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.6px; }
+  .sub { margin: 2px 0 6px; font-size: 12px; color: var(--muted); }
+  input[type=search] {
+    width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #d2d2d7;
+    background: #fff; font-size: 14px; outline: none;
+  }
+  input[type=search]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,122,255,.12); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    padding: 6px 11px; border-radius: 999px; border: 0; background: #e8e8ed;
+    font-size: 12px; cursor: pointer; color: var(--text);
+  }
+  .chip.active { background: var(--accent); color: #fff; }
+  .btn {
+    padding: 10px 14px; border: 0; border-radius: 12px; background: var(--accent);
+    color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn.ghost { background: #e8e8ed; color: var(--text); }
+  #list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  .item {
+    padding: 10px 12px; border-radius: 12px; background: #fff; cursor: pointer;
+    border: 1px solid rgba(0,0,0,.05); font-size: 13px; display: flex; gap: 8px; align-items: center;
+  }
+  .item:hover { background: #f0f7ff; }
+  .item small { color: var(--muted); margin-left: auto; font-size: 11px; }
+  #map { flex: 1; height: 100%; }
+  .pin {
+    background: #fff; border-radius: 50%; width: 34px; height: 34px;
+    display: grid; place-items: center; font-size: 18px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.22); border: 2px solid #fff;
+  }
+  .popup b { font-size: 15px; }
+  .popup p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+  .popup a { color: var(--accent); font-size: 12px; }
+  @media (max-width: 720px) {
+    #app { flex-direction: column-reverse; }
+    #sidebar { width: 100%; height: 42%; border-right: 0; border-top: 1px solid rgba(0,0,0,.07); }
+    #map { height: 58%; }
+    h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div>
+      <h1>GeoQuizMap</h1>
+      <div class="sub">Peta kuis gratis · Leaflet + OpenStreetMap</div>
+    </div>
+    <input id="search" type="search" placeholder="Cari tempat...">
+    <div class="chips">
+      <button class="chip active" data-cat="all">Semua</button>
+      <button class="chip" data-cat="negara">Negara</button>
+      <button class="chip" data-cat="provinsi">Provinsi</button>
+      <button class="chip" data-cat="keajaiban">Keajaiban</button>
+    </div>
+    <div>
+      <button class="btn" id="random">🎲 Acak Tempat</button>
+      <a class="btn ghost" style="display:inline-block;text-decoration:none;text-align:center" href="https://t.me/geogquiz_bot">🤖 Buka Bot</a>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const Places = [
+  ["Indonesia","negara",-2.5,118],["Jepang","negara",36,138],["Tiongkok","negara",35,105],
+  ["Korea Selatan","negara",36,128],["India","negara",21,78],["Thailand","negara",15,101],
+  ["Vietnam","negara",16,107],["Malaysia","negara",4,102],["Singapura","negara",1.35,103.8],
+  ["Filipina","negara",13,122],["Australia","negara",-25,134],["Selandia Baru","negara",-41,174],
+  ["Amerika Serikat","negara",38,-97],["Kanada","negara",56,-106],["Meksiko","negara",23,-102],
+  ["Brasil","negara",-10,-52],["Argentina","negara",-38,-64],["Chile","negara",-33,-71],
+  ["Peru","negara",-9,-75],["Inggris","negara",54,-2],["Prancis","negara",46,2],
+  ["Jerman","negara",51,10],["Italia","negara",42,12],["Spanyol","negara",40,-4],
+  ["Belanda","negara",52,5],["Swiss","negara",47,8],["Swedia","negara",62,15],
+  ["Norwegia","negara",62,9],["Finlandia","negara",64,26],["Rusia","negara",61,105],
+  ["Turki","negara",39,35],["Mesir","negara",26,30],["Afrika Selatan","negara",-29,24],
+  ["Nigeria","negara",9,8],["Kenya","negara",0,38],["Maroko","negara",32,-6],
+  ["Arab Saudi","negara",24,45],["Uni Emirat Arab","negara",24,54],["Israel","negara",31,35],
+  ["Iran","negara",32,54],["Pakistan","negara",30,69],["Bangladesh","negara",24,90],
+  ["Sri Lanka","negara",8,81],["Kamboja","negara",13,105],["Myanmar","negara",21,96],
+  ["Bali","provinsi",-8.5,115],["Jawa Barat","provinsi",-6.9,107.6],
+  ["Jawa Timur","provinsi",-7.3,112.7],["Kalimantan Timur","provinsi",0.5,116.5],
+  ["California","provinsi",37,-119],["Texas","provinsi",31,-99],
+  ["New York","provinsi",43,-75],["Florida","provinsi",28,-82],
+  ["Kyoto","provinsi",35,135.7],["Hokkaido","provinsi",43,141],
+  ["Punjab","provinsi",31,75],["Maharashtra","provinsi",19,75],
+  ["Ontario","provinsi",48,-84],["Quebec","provinsi",52,-72],
+  ["Bavaria","provinsi",48.5,11],["Catalonia","provinsi",41.7,2],["Sisilia","provinsi",37.5,14],
+  ["Tembok Besar Tiongkok","keajaiban",40.4,116],["Petra","keajaiban",30.3,35.4],
+  ["Colosseum","keajaiban",41.89,12.49],["Chichen Itza","keajaiban",20.68,-88.57],
+  ["Machu Picchu","keajaiban",-13.16,-72.55],["Taj Mahal","keajaiban",27.17,78.04],
+  ["Kristus Penebus","keajaiban",-22.95,-43.21]
+];
+const ICON = { negara: "🌍", provinsi: "🗺", keajaiban: "🏛" };
+const LABEL = { negara: "Negara", provinsi: "Provinsi", keajaiban: "Keajaiban Dunia" };
+
+const map = L.map("map").setView([0, 20], 2);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+const markers = {};
+Places.forEach(function(p) {
+  const name = p[0], cat = p[1], lat = p[2], lon = p[3];
+  const icon = L.divIcon({ className: "pin", html: ICON[cat], iconSize: [34,34], iconAnchor: [17,17] });
+  const marker = L.marker([lat, lon], { icon: icon }).addTo(map);
+  marker.bindPopup(
+    '<div class="popup"><b>' + ICON[cat] + ' ' + name + '</b>' +
+    '<p>' + LABEL[cat] + '</p>' +
+    '<a href="https://t.me/geogquiz_bot" target="_blank">Tanya bot tentang tempat ini →</a></div>'
+  );
+  markers[name] = marker;
+});
+
+let activeCat = "all";
+function renderList() {
+  const query = document.getElementById("search").value.toLowerCase();
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  Places.filter(function(p) {
+    return (activeCat === "all" || p[1] === activeCat) && p[0].toLowerCase().includes(query);
+  }).forEach(function(p) {
+    const el = document.createElement("div");
+    el.className = "item";
+    el.innerHTML = "<span>" + ICON[p[1]] + "</span><span>" + p[0] + "</span><small>" + LABEL[p[1]] + "</small>";
+    el.onclick = function() { const m = markers[p[0]]; map.flyTo([p[2], p[3]], 5); m.openPopup(); };
+    list.appendChild(el);
+  });
+}
+document.getElementById("search").oninput = renderList;
+document.querySelectorAll(".chip").forEach(function(chip) {
+  chip.onclick = function() {
+    document.querySelectorAll(".chip").forEach(function(c) { c.classList.remove("active"); });
+    chip.classList.add("active");
+    activeCat = chip.dataset.cat;
+    renderList();
+  };
+});
+document.getElementById("random").onclick = function() {
+  const pool = Places.filter(function(p) { return activeCat === "all" || p[1] === activeCat; });
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  map.flyTo([pick[2], pick[3]], 5);
+  markers[pick[0]].openPopup();
+};
+renderList();
+</script>
+</body>
+</html>

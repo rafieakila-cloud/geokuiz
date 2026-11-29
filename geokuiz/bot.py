@@ -4,6 +4,8 @@ import random
 
 from . import ai, config, quiz, telegram_api as tg, wiki
 
+MAP_URL = "https://rafieakila-cloud.github.io/geokuiz/"
+
 COMMANDS = [
     ("newquiz", "Buat kuis baru"),
     ("hint", "Lihat petunjuk berikutnya"),
@@ -11,17 +13,18 @@ COMMANDS = [
     ("score", "Lihat skor kamu"),
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
+    ("peta", "Buka GeoQuizMap"),
     ("help", "Bantuan"),
 ]
 
 WELCOME = """🌍 QUIZ GEOGRAFI BOT
 
-Tebak negara dari 5 foto dan ciri-cirinya!
+Tebak negara, provinsi, atau keajaiban dunia dari foto/ciri-ciri!
 
+Ketik /newquiz → pilih tipe → pilih pakai foto atau penjelasan saja.
 API key sudah siap otomatis — tidak perlu /apikey.
-Ketik /newquiz untuk mulai.
 
-Perintah: /newquiz • /hint • /skip • /score • /teori • /help
+Perintah: /newquiz • /hint • /skip • /score • /teori • /peta • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -35,48 +38,61 @@ class GeoBot:
 
     def _send(self, chat_id, text, markup=None):
         try:
-            tg.send_message(self.token, chat_id, text, markup)
+            tg.send_message(self.token, chat_id, ai.clean(text), markup)
         except tg.TelegramError as exc:
             print(f"[!] Gagal kirim: {exc}")
 
-    def _new_quiz(self, chat_id):
+    def _ask_category(self, chat_id):
+        self._send(chat_id, "🎯 Pilih tipe kuis dulu:", tg.category_keyboard())
+
+    def _ask_mode(self, chat_id, category):
+        self._send(
+            chat_id,
+            f"📚 {quiz.label(category)} dipilih. Mau pakai apa?",
+            tg.mode_keyboard(category),
+        )
+
+    def _new_quiz(self, chat_id, category="negara", with_photos=True):
+        if category not in quiz.CATEGORIES:
+            category = "negara"
         entry = self.state.get(str(chat_id), {})
-        country = quiz.pick(entry.get("target"))
-        self._send(chat_id, "⏳ Menyiapkan 5 foto dan ciri-ciri...");
+        target = quiz.pick(category, entry.get("target"))
+        label = quiz.label(category)
+        photos = []
+        if with_photos:
+            self._send(chat_id, "⏳ Menyiapkan 5 foto dan ciri-ciri...")
+            try:
+                photos = wiki.photos(target["wiki"])
+            except Exception as exc:
+                print(f"[!] Wikipedia gagal: {exc}")
         try:
-            photos = wiki.photos(country["wiki"])
-        except Exception as exc:
-            print(f"[!] Wikipedia gagal: {exc}")
-            photos = []
-        try:
-            lines = ai.clues(config.key(), config.model(), country["name"])
+            lines = ai.clues(config.key(), config.model(), target["name"], label)
         except ai.AIError as exc:
             print(f"[!] AI gagal: {exc}")
             lines = [
-                f"Negara ini berada di benua yang luas.",
-                "Ibu kotanya terkenal di dunia.",
-                "Tebak dari 5 foto yang dikirim.",
-                "Negara ini punya ciri khas yang kuat.",
-                "Coba perhatikan bendera dan landmark-nya.",
+                "Coba tebak dari ciri-ciri yang ada.",
+                "Tempat ini punya ciri khas yang kuat.",
+                "Perhatikan budaya dan sejarahnya.",
+                "Salah satu yang terkenal di dunia.",
+                "Tekan /hint kalau perlu bantuan.",
             ]
 
-        others = [item["name"] for item in quiz.COUNTRIES
-                  if item["name"] != country["name"]]
-        options = [country["name"]] + random.sample(others, 3)
+        others = [item["name"] for item in quiz.items(category)
+                  if item["name"] != target["name"]]
+        options = [target["name"]] + random.sample(others, min(3, len(others)))
         random.shuffle(options)
 
-        new_entry = quiz.new_entry(country, photos, lines)
+        new_entry = quiz.new_entry(category, target, photos, lines)
         new_entry["options"] = options
-        new_entry["mode"] = "quiz"
-        new_entry["chat"] = []
+        new_entry["with_photos"] = with_photos
         new_entry["total"] = entry.get("total", 0)
         new_entry["correct"] = entry.get("correct", 0)
         self.state[str(chat_id)] = new_entry
         self._save()
 
-        if photos:
+        if with_photos and photos:
             try:
-                tg.send_media_group(self.token, chat_id, photos, "📷 5 foto negara ini")
+                tg.send_media_group(self.token, chat_id, photos, "📷 5 foto untuk ditebak")
             except tg.TelegramError as exc:
                 print(f"[!] Album gagal, kirim satu-satu: {exc}")
                 for index, url in enumerate(photos):
@@ -87,9 +103,9 @@ class GeoBot:
 
         shown = lines[:3]
         text = (
-            "🌍 QUIZ GEOGRAFI\n\n"
+            f"🌍 QUIZ GEOGRAFI — {label}\n\n"
             + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(shown))
-            + "\n\nTebak negara mana! (ketik atau pilih tombol)"
+            + "\n\nTebak jawabannya! (ketik atau pilih tombol)"
         )
         self._send(chat_id, text, tg.answer_keyboard(options))
 
@@ -103,7 +119,7 @@ class GeoBot:
             return
         entry["total"] += 1
         target = entry["target"]
-        if quiz.is_correct(target, answer):
+        if quiz.is_correct(entry.get("category", "negara"), target, answer):
             entry["correct"] += 1
             entry["solved"] = True
             self._save()
@@ -187,7 +203,13 @@ class GeoBot:
             if chat_id is None:
                 return
             if data == "q:new":
-                self._new_quiz(chat_id)
+                self._ask_category(chat_id)
+            elif data.startswith("cat:"):
+                self._ask_mode(chat_id, data[4:])
+            elif data.startswith("mode:"):
+                parts = data.split(":")
+                if len(parts) == 3:
+                    self._new_quiz(chat_id, parts[2], parts[1] == "foto")
             elif data == "q:hint":
                 self._hint(chat_id)
             elif data == "q:theory":
@@ -244,7 +266,9 @@ class GeoBot:
             tg.delete_message(self.token, chat_id, message["message_id"])
             self._send(chat_id, "✔ Token bot disimpan di host.")
         elif command in ("/newquiz", "/new", "/quiz"):
-            self._new_quiz(chat_id)
+            self._ask_category(chat_id)
+        elif command == "/peta":
+            self._send(chat_id, "🗺 GeoQuizMap: " + MAP_URL)
         elif command == "/teori":
             self._theory_start(chat_id)
         elif command == "/hint":

@@ -11,27 +11,33 @@ dalam Bahasa Indonesia dengan singkat, jelas, dan mudah dipahami. Maksimal 180 k
 Kalau pertanyaan di luar geografi, tetap jawab dengan sopan."""
 
 SYSTEM = """Kamu adalah penulis soal kuis geografi berbahasa Indonesia.
-Tugas: berikan 5 ciri khas sebuah negara supaya orang bisa menebak namanya.
+Tugas: berikan 5 ciri khas sebuah {kategori} supaya orang bisa menebak namanya.
 Aturan WAJIB:
-1. JANGAN pernah menyebut nama negara itu, juga jangan memberi petunjuk berupa huruf awal.
-2. Fokus pada: benua, ibukota, bahasa, bentuk bendera, makanan, landmark, iklim, sejarah singkat.
-3. Setiap ciri maksimal 20 kata, jelas, dan tidak berulang.
-4. Balas HANYA JSON valid: {"ciri":["ciri 1","ciri 2","ciri 3","ciri 4","ciri 5"]}
-5. Gunakan Bahasa Indonesia."""
+1. JANGAN pernah menyebut nama {kategori} itu, juga jangan kasih huruf awal.
+2. JANGAN pakai tanda bintang, markdown, atau format apa pun. Teks biasa saja.
+3. Fokus pada ciri fisik, budaya, sejarah, makanan, dan landmark. JANGAN sebut peta.
+4. Setiap ciri maksimal 20 kata, jelas, dan tidak berulang.
+5. Balas HANYA JSON valid: {"ciri":["ciri 1","ciri 2","ciri 3","ciri 4","ciri 5"]}
+6. Gunakan Bahasa Indonesia."""
+
+
+def clean(text):
+    """Buang tanda bintang/garis bawah/backtick dari teks bot."""
+    return str(text).replace("*", "").replace("`", "").replace("_", "")
 
 
 class AIError(Exception):
     pass
 
 
-def clues(key, model, country, max_tokens=400):
+def clues(key, model, name, category="Negara"):
     if not key:
         raise AIError("API key belum diisi. Ketik /apikey <sk-or-...>")
     payload = {
         "model": model,
         "messages": [
-            {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": f"Negara: {country}. Berikan 5 cirinya."},
+            {"role": "system", "content": SYSTEM.format(kategori=category)},
+            {"role": "user", "content": f"{category}: {name}. Berikan 5 cirinya."},
         ],
         "temperature": 0.6,
         "max_tokens": 260,
@@ -77,13 +83,14 @@ def clues(key, model, country, max_tokens=400):
     if start >= 0 and end > start:
         try:
             items = json.loads(cleaned[start:end + 1]).get("ciri", [])
-            items = [str(item).strip() for item in items if str(item).strip()]
+            items = [clean(item).strip() for item in items if str(item).strip()]
+            items = [item for item in items if item]
             if len(items) >= 2:
                 return items[:5]
         except Exception:
             pass
-    lines = [line.strip("-\u2022 ").strip() for line in cleaned.splitlines() if line.strip()]
-    return [line for line in lines if line][:5] or ["Negara ini punya ciri khas yang unik."]
+    lines = [clean(line).strip("-\u2022 ").strip() for line in cleaned.splitlines() if line.strip()]
+    return [line for line in lines if line][:5] or ["Coba tebak dari foto yang dikirim."]
 
 
 def chat(key, model, question, history=None):
