@@ -31,7 +31,6 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /teori        → tanya apa saja lewat OpenRouter
 /about        → identitas bot & kreator (Farhat Akila rafie)
 /petualang    → cerita geografi bersambung + hadiah foto/koordinat
-/game         → buka GeoQuest 2D (game pixel keliling dunia)
 /peta         → buka GeoQuizMap
 /koordinat    → pilih acak: Keajaiban Dunia / Seru / Serem / Acak Semua
 /apikey <key> → opsional, pakai key sendiri (jangan cuma /apikey)

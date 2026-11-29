@@ -6,7 +6,6 @@ import re
 from . import adventure, ai, config, coords, funplaces, quiz, telegram_api as tg, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
-GAME_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-game/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
 
 COMMANDS = [
@@ -19,7 +18,6 @@ COMMANDS = [
     ("kategori", "Lihat semua kategori"),
     ("about", "Tentang bot & kreator"),
     ("petualang", "Mode cerita petualangan"),
-    ("game", "Buka GeoQuest 2D"),
     ("createtoken", "Link generator token GeoQuiz"),
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
@@ -37,7 +35,7 @@ API key sudah siap otomatis — tidak perlu /apikey.
 
 Dibuat oleh Farhat Akila rafie.
 
-Perintah: /createtoken • /newquiz • /petualang • /game • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
+Perintah: /createtoken • /newquiz • /petualang • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -536,8 +534,6 @@ class GeoBot:
                 self._send(chat_id, "Pilih: /level mudah | sedang | sulit", tg.level_keyboard())
         elif command == "/kategori":
             self._send(chat_id, self._category_text(), tg.category_keyboard())
-        elif command == "/game":
-            self._send(chat_id, "🎮 GeoQuest 2D — keliling dunia!\n" + GAME_URL)
         elif command in ("/petualang", "/petualangan"):
             self._adventure_start(chat_id)
         elif command == "/about":
