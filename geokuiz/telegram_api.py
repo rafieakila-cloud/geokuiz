@@ -2,6 +2,7 @@
 
 import json
 import urllib.error
+import uuid
 import urllib.parse
 import urllib.request
 
@@ -93,6 +94,33 @@ def delete_message(token, chat_id, message_id):
         return None
 
 
+def send_voice(token, chat_id, path):
+    """Kirim file audio .wav sebagai voice note."""
+    boundary = "----geokuiz" + uuid.uuid4().hex
+    with open(path, "rb") as handle:
+        audio = handle.read()
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n"
+        f"{chat_id}\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"voice\"; filename=\"boss.wav\"\r\n"
+        "Content-Type: audio/wav\r\n\r\n"
+    ).encode() + audio + f"\r\n--{boundary}--\r\n".encode()
+    url = BASE + token + "/sendVoice"
+    request = urllib.request.Request(
+        url, data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+def boss_keyboard():
+    return {"inline_keyboard": [[
+        {"text": "⚔️ LAWAN BOSS", "callback_data": "boss:start"},
+        {"text": "❌ NANTI", "callback_data": "boss:cancel"},
+    ]]}
+
+
 def answer_callback(token, callback_id, text=""):
     try:
         return call(token, "answerCallbackQuery", data={
@@ -121,6 +149,13 @@ def coord_keyboard():
             {"text": "👻 Serem", "callback_data": "k:serem"},
             {"text": "🎲 Acak Semua", "callback_data": "k:acak"},
         ],
+    ]}
+
+
+def boss_options(options):
+    return {"inline_keyboard": [
+        [{"text": f"{i + 1}. {option}", "callback_data": f"bq:{i}"}]
+        for i, option in enumerate(options)
     ]}
 
 

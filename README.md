@@ -31,6 +31,11 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /teori        → tanya apa saja lewat OpenRouter
 /about        → identitas bot & kreator (Farhat Akila rafie)
 /petualang    → cerita geografi bersambung + hadiah foto/koordinat
+/bos          → boss battle 9 soal cepat (muncul otomatis setelah 5 benar)
+/radio <kata> → radio publik (radio-browser.info, link stream resmi)
+/tv <kata>    → saluran TV resmi (link livestream official)
+/cuaca <kota> → suhu, kelembapan, angin (Open-Meteo)
+/jam <kota>   → waktu setempat berbagai kota dunia
 /peta         → buka GeoQuizMap
 /koordinat    → pilih acak: Keajaiban Dunia / Seru / Serem / Acak Semua
 /apikey <key> → opsional, pakai key sendiri (jangan cuma /apikey)

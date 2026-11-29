@@ -98,6 +98,76 @@ def clues(key, model, name, category="Negara"):
     return [line for line in lines if line][:5] or ["Coba tebak dari foto yang dikirim."]
 
 
+def boss_questions(key, model, category="Negara Dunia", count=9):
+    """Buat 9 soal pilihan ganda cepat untuk Boss Battle."""
+    from . import quiz
+
+    if not key:
+        raise AIError("API key belum ada")
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": (
+                f"Buat {count} soal pilihan ganda geografi tentang {category} "
+                "untuk battle. Tiap soal: pertanyaan singkat, 4 opsi, 1 jawaban benar. "
+                "Jangan pakai tanda bintang/markdown. "
+                'Balas HANYA JSON: {"soal":[{"q":"...","opsi":["a","b","c","d"],"jawaban":"a"}]}'
+            )},
+            {"role": "user", "content": f"Buat {count} soal {category}."},
+        ],
+        "temperature": 0.7,
+        "max_tokens": 900,
+    }
+    request = urllib.request.Request(
+        URL, data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + key,
+            "HTTP-Referer": "https://github.com/geokuiz-bot",
+            "X-Title": "GeoQuiz Boss",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=35) as response:
+            data = json.load(response)
+        content = (data["choices"][0]["message"].get("content") or "").strip()
+    except Exception:
+        content = ""
+    start, end = content.find("{"), content.rfind("}")
+    if start >= 0 and end > start:
+        try:
+            items = json.loads(content[start:end + 1]).get("soal", [])
+            result = []
+            for item in items:
+                q = clean(item.get("q", "")).strip()
+                options = [clean(o).strip() for o in item.get("opsi", []) if clean(o).strip()]
+                answer = clean(item.get("jawaban", "")).strip()
+                if q and len(options) >= 2 and answer in options:
+                    result.append({"q": q, "options": options[:4], "answer": answer})
+            if len(result) >= count:
+                return result[:count]
+        except Exception:
+            pass
+
+    # Fallback tanpa AI: tetap 9 soal valid dari data lokal
+    cat = "negara"
+    for key_name in quiz.CATEGORIES:
+        if category.lower() in quiz.label(key_name).lower():
+            cat = key_name
+            break
+    pool = quiz.items(cat)
+    result = []
+    for item in pool[:count]:
+        wrong = [other["name"] for other in pool if other["name"] != item["name"]][:3]
+        options = [item["name"]] + wrong
+        result.append({
+            "q": f"Mana yang termasuk {quiz.label(cat)}?",
+            "options": sorted(options, key=lambda value: (value != item["name"], value)),
+            "answer": item["name"],
+        })
+    return result[:count]
+
+
 def chat(key, model, question, history=None):
     """Mode Teori: tanya apa saja, dijawab AI OpenRouter."""
     if not key:

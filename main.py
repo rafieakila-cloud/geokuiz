@@ -37,6 +37,11 @@ DI TELEGRAM
   /kategori             lihat semua kategori
   /about                tentang bot & kreator
   /petualang            mode cerita petualangan
+  /bos                  boss battle 9 soal cepat
+  /radio <kata>         cari radio publik
+  /tv <kata>            saluran TV resmi
+  /cuaca <kota>         cuaca kota
+  /jam <kota>           jam dunia
   /teori                mode tanya apa saja (OpenRouter)
   /peta                 buka GeoQuizMap (Leaflet gratis)
   /koordinat            koordinat acak: keajaiban / seru / serem

@@ -3,7 +3,7 @@
 import random
 import re
 
-from . import adventure, ai, config, coords, funplaces, quiz, telegram_api as tg, wiki
+from . import adventure, ai, beep, config, coords, funplaces, quiz, telegram_api as tg, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -17,6 +17,11 @@ COMMANDS = [
     ("level", "Atur kesulitan"),
     ("kategori", "Lihat semua kategori"),
     ("about", "Tentang bot & kreator"),
+    ("radio", "Cari radio publik"),
+    ("tv", "Saluran TV resmi"),
+    ("cuaca", "Cuaca kota"),
+    ("jam", "Jam dunia"),
+    ("bos", "Boss battle 9 soal"),
     ("petualang", "Mode cerita petualangan"),
     ("createtoken", "Link generator token GeoQuiz"),
     ("apikey", "Simpan API key OpenRouter"),
@@ -35,7 +40,7 @@ API key sudah siap otomatis — tidak perlu /apikey.
 
 Dibuat oleh Farhat Akila rafie.
 
-Perintah: /createtoken • /newquiz • /petualang • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
+Perintah: /createtoken • /newquiz • /petualang • /bos • /radio • /tv • /cuaca • /jam • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -198,6 +203,55 @@ class GeoBot:
             if detail:
                 self._send(chat_id, detail)
 
+    def _boss_start(self, chat_id):
+        entry = self.state.get(str(chat_id), {})
+        label = quiz.label(entry.get("category", "negara"))
+        try:
+            questions = ai.boss_questions(config.key(), config.model(), label)
+        except ai.AIError:
+            questions = ai.boss_questions("", config.model(), label)
+        self.state[str(chat_id)] = {
+            "mode": "boss", "questions": questions,
+            "index": 0, "score": 0, "total": len(questions),
+        }
+        self._save()
+        self._send(chat_id, "⚔️ BOSS BATTLE! 9 soal cepat. Jawab lewat tombol!")
+        self._boss_send(chat_id)
+
+    def _boss_send(self, chat_id):
+        entry = self.state.get(str(chat_id))
+        if not entry or entry.get("mode") != "boss":
+            return
+        index = entry["index"]
+        if index >= entry["total"]:
+            score = entry["score"]
+            result = "🏆 BOSS DIKALAHKAN!" if score >= 7 else "💀 Boss menang. Coba lagi!"
+            self.state.pop(str(chat_id), None)
+            self._save()
+            self._send(chat_id, f"{result} Skor: {score}/{entry['total']}\nKetik /bos untuk rematch.")
+            return
+        question = entry["questions"][index]
+        self._send(
+            chat_id,
+            f"⚔️ BOSS · soal {index + 1}/{entry['total']}\n{question['q']}",
+            tg.boss_options(question["options"]),
+        )
+
+    def _boss_answer(self, chat_id, index):
+        entry = self.state.get(str(chat_id))
+        if not entry or entry.get("mode") != "boss":
+            return
+        question = entry["questions"][entry["index"]]
+        try:
+            choice = question["options"][index]
+        except IndexError:
+            return
+        if choice == question["answer"]:
+            entry["score"] += 1
+        entry["index"] += 1
+        self._save()
+        self._boss_send(chat_id)
+
     def _remember_user(self, chat_id, from_user):
         if not from_user:
             return
@@ -306,6 +360,13 @@ class GeoBot:
         correct = quiz.is_correct(entry.get("category", "negara"), target, answer)
         record = self._update_score(chat_id, correct)
         if correct:
+            entry["streak"] = entry.get("streak", 0) + 1
+        else:
+            entry["streak"] = 0
+        boss_ready = correct and entry["streak"] >= 5 and not entry.get("boss_offered")
+        if boss_ready:
+            entry["boss_offered"] = True
+        if correct:
             entry["correct"] += 1
             entry["solved"] = True
             self._save()
@@ -317,6 +378,16 @@ class GeoBot:
                 "Ketik /newquiz untuk lanjut.",
                 tg.action_keyboard(),
             )
+            if boss_ready:
+                try:
+                    tg.send_voice(self.token, chat_id, beep.boss_beep())
+                except Exception as exc:
+                    print(f"[!] Suara bos gagal: {exc}")
+                self._send(
+                    chat_id,
+                    "⚠️ TITITIT! 5 benar beruntun — BOSS MUNCUL!",
+                    tg.boss_keyboard(),
+                )
         else:
             self._save()
             self._send(chat_id, f"✘ Belum tepat. Coba lagi, /hint, atau /skip.")
@@ -411,6 +482,12 @@ class GeoBot:
                     self._new_quiz(chat_id, parts[2], parts[1] == "foto")
             elif data.startswith("k:"):
                 self._random_coord(chat_id, data[2:])
+            elif data == "boss:start":
+                self._boss_start(chat_id)
+            elif data == "boss:cancel":
+                self._send(chat_id, "Boss ditunda. Ketik /bos kalau siap.")
+            elif data.startswith("bq:"):
+                self._boss_answer(chat_id, int(data[3:]))
             elif data.startswith("adv:"):
                 entry = self.state.get(str(chat_id))
                 choices = entry.get("choices", []) if entry else []
@@ -536,6 +613,49 @@ class GeoBot:
             self._send(chat_id, self._category_text(), tg.category_keyboard())
         elif command in ("/petualang", "/petualangan"):
             self._adventure_start(chat_id)
+        elif command == "/bos":
+            self._boss_start(chat_id)
+        elif command == "/radio":
+            query = text.split(maxsplit=1)[1].strip() if len(text.split(maxsplit=1)) > 1 else "indonesia"
+            stations = web.radio(query)
+            if not stations:
+                self._send(chat_id, "Radio tidak ditemukan. Coba kata kunci lain.")
+            else:
+                lines = [f"📻 RADIO: {query}"]
+                for item in stations:
+                    lines.append(f"• {item['name']} ({item['country']})\n  {item['url']}")
+                self._send(chat_id, "\n".join(lines))
+        elif command == "/tv":
+            query = text.split(maxsplit=1)[1].strip() if len(text.split(maxsplit=1)) > 1 else ""
+            channels = web.tv(query)
+            if not channels:
+                self._send(chat_id, "Saluran tidak ditemukan.")
+            else:
+                lines = ["📺 SALURAN TV RESMI"]
+                for item in channels:
+                    lines.append(f"• {item['name']}\n  {item['url']}")
+                self._send(chat_id, "\n".join(lines))
+        elif command == "/cuaca":
+            parts = text.split(maxsplit=1)
+            city = parts[1].strip() if len(parts) > 1 else "Jakarta"
+            try:
+                data = web.weather(city)
+            except Exception as exc:
+                data = None
+                print(f"[!] Cuaca gagal: {exc}")
+            if not data:
+                self._send(chat_id, f"Kota '{city}' tidak ditemukan.")
+            else:
+                self._send(chat_id, (
+                    f"🌤 CUACA {data['city']}, {data['country']}\n"
+                    f"{data['condition']} · {data['temp']}°C\n"
+                    f"Kelembapan {data['humidity']}% · Angin {data['wind']} km/j"
+                ))
+        elif command == "/jam":
+            parts = text.split(maxsplit=1)
+            city = parts[1].strip() if len(parts) > 1 else "Jakarta"
+            data = web.clock(city)
+            self._send(chat_id, f"🕐 {data['city']} ({data['timezone']}): {data['time']}")
         elif command == "/about":
             self._send(
                 chat_id,
@@ -548,5 +668,7 @@ class GeoBot:
                 self._theory(chat_id, text)
             elif entry and entry.get("mode") == "adventure":
                 self._adventure_step(chat_id, text)
+            elif entry and entry.get("mode") == "boss":
+                self._send(chat_id, "Boss pakai tombol jawaban ya.")
             else:
                 self._answer(chat_id, text)
