@@ -8,7 +8,7 @@ from pathlib import Path
 CONFIG_DIR = Path.home() / ".geokuiz"
 KEY_FILE = CONFIG_DIR / "key.txt"
 TOKEN_FILE = CONFIG_DIR / "token.txt"
-STATE_FILE = CONFIG_DIR / "state.json"
+STATE_FILE = Path(os.environ.get("GEOKUIZ_STATE_FILE", str(CONFIG_DIR / "state.json")))
 
 DEFAULT_MODEL = "openrouter/auto"
 _lock = threading.Lock()

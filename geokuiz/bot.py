@@ -121,6 +121,27 @@ class GeoBot:
         else:
             self._send(chat_id, "Petunjuk sudah habis. Coba /skip untuk lihat jawaban.")
 
+    def poll_once(self):
+        """Ambil semua update yang tertunda lalu keluar (dipakai GitHub Actions)."""
+        if not self.token:
+            print("[!] TELEGRAM_TOKEN belum ada")
+            return 0
+        offset = None
+        total = 0
+        while True:
+            updates = tg.get_updates(self.token, offset, timeout=0)
+            if not updates:
+                break
+            for update in updates:
+                offset = update["update_id"] + 1
+                total += 1
+                try:
+                    self.handle(update)
+                except Exception as exc:
+                    print(f"[!] Update gagal: {type(exc).__name__}: {exc}")
+        print(f"✔ {total} update diproses")
+        return total
+
     def handle(self, update):
         callback = update.get("callback_query")
         if callback:

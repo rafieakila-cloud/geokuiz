@@ -18,6 +18,7 @@ HELP = """QUIZ GEOGRAFI BOT — tebak negara dari 5 foto & ciri-ciri
 PAKAI
   geokuiz               jalankan webhook server (untuk cloud/Render)
   geokuiz polling       jalankan long polling (untuk coba di WSL)
+  geokuiz poll_once     proses update sekali (dipakai GitHub Actions)
   geokuiz setup         lihat status konfigurasi
   geokuiz check         cek token bot & API key
   geokuiz bantuan       tampilkan ini
@@ -108,6 +109,10 @@ def main():
         return 0
     if command == "polling":
         return polling()
+    if command == "poll_once":
+        bot = GeoBot()
+        result = bot.poll_once()
+        return 0 if result >= 0 else 1
     if command == "setup":
         return setup()
     if command == "check":

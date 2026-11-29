@@ -16,10 +16,28 @@ ciri-ciri yang dibuat AI. Dipakai dari HP, tanpa laptop.
 
 Jawaban boleh diketik bebas (Indonesia/Inggris) atau pilih tombol.
 
-## Deploy ke Render (GRATIS, jalan 24/7)
+## Hosting otomatis: GitHub Actions (sudah disiapkan)
+
+Repo sudah punya `.github/workflows/poll.yml`. Tiap 5 menit GitHub menjalankan
+`python3 main.py poll_once` — jadi bot jalan di cloud **tanpa laptop dan tanpa
+akun hosting tambahan**.
+
+Yang perlu diset sekali di repo (Settings → Secrets and variables → Actions):
+
+| Secret | Isi |
+|---|---|
+| `TELEGRAM_TOKEN` | token dari @BotFather |
+| `OPENROUTER_KEY` | `sk-or-...` (biar permanen) |
+
+Kekurangan: karena dijalankan tiap 5 menit, balasan bisa tertunda sampai ~5 menit.
+Untuk respons instan, pakai Render (di bawah).
+
+## Deploy ke Render (opsional, respons instan)
 
 Bot Telegram **tidak bisa jalan hanya di HP** — programnya harus nyala di server.
 Render gratis bisa dipakai supaya bot jalan terus tanpa laptop kamu.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/rafieakila-cloud/geokuiz)
 
 1. Buat akun di **https://render.com** (pakai GitHub)
 2. Upload folder ini ke GitHub (repo baru, misal `geokuiz`)
