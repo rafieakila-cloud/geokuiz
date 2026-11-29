@@ -3,6 +3,8 @@
 Bot Telegram yang menebak negara dari **5 foto asli** (Wikipedia/Wikimedia) +
 ciri-ciri yang dibuat AI. Dipakai dari HP, tanpa laptop.
 
+**Bot live:** [@geogquiz_bot](https://t.me/geogquiz_bot)
+
 ## Alur di Telegram
 
 ```
@@ -71,7 +73,7 @@ Render gratis bisa dipakai supaya bot jalan terus tanpa laptop kamu.
 
 1. Telegram → cari **@BotFather** → `/newbot`
 2. Nama tampilan: `Geokuiz`
-3. Username: misal `geokuiz_bot` (wajib diakhiri `bot`)
+3. Username bot yang sudah dibuat: **@geogquiz_bot**
 4. Salin token yang dikirim BotFather ke `TELEGRAM_TOKEN`
 
 Jangan bagikan token. Kalau bocor: `/revoke` di BotFather.
