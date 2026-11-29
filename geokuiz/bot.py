@@ -16,6 +16,7 @@ COMMANDS = [
     ("leaderboard", "Papan peringkat harian"),
     ("level", "Atur kesulitan"),
     ("kategori", "Lihat semua kategori"),
+    ("about", "Tentang bot & kreator"),
     ("createtoken", "Link bikin API key"),
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
@@ -31,7 +32,9 @@ Tebak negara, provinsi, atau keajaiban dunia dari foto/ciri-ciri!
 Ketik /newquiz → pilih tipe → pilih pakai foto atau penjelasan saja.
 API key sudah siap otomatis — tidak perlu /apikey.
 
-Perintah: /createtoken • /newquiz • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /help
+Dibuat oleh Farhat Akila rafie.
+
+Perintah: /createtoken • /newquiz • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -249,11 +252,22 @@ class GeoBot:
         entry = self.state.setdefault(str(chat_id), {})
         entry["mode"] = "theory"
         history = entry.setdefault("chat", [])
-        try:
-            answer = ai.chat(config.key(), config.model(), question, history[-6:])
-        except ai.AIError as exc:
-            self._send(chat_id, f"⚠ {exc}")
-            return
+        lowered = question.lower()
+        asks_creator = (
+            ("siapa" in lowered or "who" in lowered)
+            and any(word in lowered for word in (
+                "bikin", "buat", "cipta", "membuat", "menciptakan", "created", "made"
+            ))
+            and any(word in lowered for word in ("kamu", "bot", "geoquiz", "ini", "you"))
+        )
+        if asks_creator:
+            answer = f"Saya dibuat oleh {ai.CREATOR}."
+        else:
+            try:
+                answer = ai.chat(config.key(), config.model(), question, history[-6:])
+            except ai.AIError as exc:
+                self._send(chat_id, f"⚠ {exc}")
+                return
         history.append({"role": "user", "content": question})
         history.append({"role": "assistant", "content": answer})
         self._save()
@@ -438,6 +452,12 @@ class GeoBot:
                 self._send(chat_id, "Pilih: /level mudah | sedang | sulit", tg.level_keyboard())
         elif command == "/kategori":
             self._send(chat_id, self._category_text(), tg.category_keyboard())
+        elif command == "/about":
+            self._send(
+                chat_id,
+                f"🤖 GEOQUIZ BOT\nDibuat oleh {ai.CREATOR}.\n\n"
+                "Bot kuis geografi dengan foto, koordinat Google Earth, dan mode Teori.",
+            )
         else:
             entry = self.state.get(str(chat_id))
             if entry and entry.get("mode") == "theory":

@@ -35,6 +35,7 @@ DI TELEGRAM
   /leaderboard          papan peringkat harian
   /level <mudah|sedang|sulit>
   /kategori             lihat semua kategori
+  /about                tentang bot & kreator
   /teori                mode tanya apa saja (OpenRouter)
   /peta                 buka GeoQuizMap (Leaflet gratis)
   /koordinat            koordinat acak: keajaiban / seru / serem

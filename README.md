@@ -29,6 +29,7 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /level        → mudah / sedang / sulit
 /kategori     → lihat semua kategori
 /teori        → tanya apa saja lewat OpenRouter
+/about        → identitas bot & kreator (Farhat Akila rafie)
 /peta         → buka GeoQuizMap
 /koordinat    → pilih acak: Keajaiban Dunia / Seru / Serem / Acak Semua
 /apikey <key> → opsional, pakai key sendiri (jangan cuma /apikey)
