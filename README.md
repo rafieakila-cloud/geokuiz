@@ -6,7 +6,7 @@ ciri-ciri yang dibuat AI. Dipakai dari HP, tanpa laptop.
 **Bot live:** [@geogquiz_bot](https://t.me/geogquiz_bot)
 
 **GeoQuizMap (peta Leaflet gratis):**
-https://htmlpreview.github.io/?https://github.com/rafieakila-cloud/geokuiz-map/blob/main/index.html
+https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html
 
 Peta ini memakai Leaflet + OpenStreetMap, bisa dibuka dari HP. Di bot, ketik `/peta`.
 

@@ -17,7 +17,7 @@ Aturan WAJIB:
 2. JANGAN pakai tanda bintang, markdown, atau format apa pun. Teks biasa saja.
 3. Fokus pada ciri fisik, budaya, sejarah, makanan, dan landmark. JANGAN sebut peta.
 4. Setiap ciri maksimal 20 kata, jelas, dan tidak berulang.
-5. Balas HANYA JSON valid: {"ciri":["ciri 1","ciri 2","ciri 3","ciri 4","ciri 5"]}
+5. Balas HANYA JSON valid: {{"ciri":["ciri 1","ciri 2","ciri 3","ciri 4","ciri 5"]}}
 6. Gunakan Bahasa Indonesia."""
 
 
@@ -53,7 +53,7 @@ def clues(key, model, name, category="Negara"):
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=25) as response:
             data = json.load(response)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode(errors="replace")[:250]
@@ -115,7 +115,7 @@ def chat(key, model, question, history=None):
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with urllib.request.urlopen(request, timeout=25) as response:
             data = json.load(response)
         answer = (data["choices"][0]["message"].get("content") or "").strip()
     except urllib.error.HTTPError as exc:

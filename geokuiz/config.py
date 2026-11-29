@@ -10,7 +10,7 @@ KEY_FILE = Path(os.environ.get("GEOKUIZ_KEY_FILE", str(CONFIG_DIR / "key.txt")))
 TOKEN_FILE = CONFIG_DIR / "token.txt"
 STATE_FILE = Path(os.environ.get("GEOKUIZ_STATE_FILE", str(CONFIG_DIR / "state.json")))
 
-DEFAULT_MODEL = "openrouter/auto"
+DEFAULT_MODEL = "openai/gpt-4o-mini"
 _lock = threading.Lock()
 
 
