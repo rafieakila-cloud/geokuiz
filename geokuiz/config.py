@@ -34,7 +34,7 @@ def save_scores(scores):
     with _lock:
         SCORE_FILE.write_text(json.dumps(scores, ensure_ascii=False, indent=2), encoding="utf-8")
 
-DEFAULT_MODEL = "openai/gpt-4o-mini"
+DEFAULT_MODEL = "openrouter/auto"
 _lock = threading.Lock()
 
 
