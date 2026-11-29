@@ -3,7 +3,7 @@
 import random
 import re
 
-from . import ai, config, coords, quiz, telegram_api as tg, wiki
+from . import ai, config, coords, funplaces, quiz, telegram_api as tg, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -17,6 +17,7 @@ COMMANDS = [
     ("apikey", "Simpan API key OpenRouter"),
     ("teori", "Tanya apa saja (mode Teori)"),
     ("peta", "Buka GeoQuizMap"),
+    ("koordinat", "Koordinat acak: seru/serem/keajaiban"),
     ("help", "Bantuan"),
 ]
 
@@ -27,7 +28,7 @@ Tebak negara, provinsi, atau keajaiban dunia dari foto/ciri-ciri!
 Ketik /newquiz → pilih tipe → pilih pakai foto atau penjelasan saja.
 API key sudah siap otomatis — tidak perlu /apikey.
 
-Perintah: /createtoken • /newquiz • /peta • /teori • /score • /help
+Perintah: /createtoken • /newquiz • /koordinat • /peta • /teori • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -112,6 +113,32 @@ class GeoBot:
             + "\n\nTebak jawabannya! (ketik atau pilih tombol)"
         )
         self._send(chat_id, text, tg.answer_keyboard(options))
+
+    def _random_coord(self, chat_id, kind):
+        """Kirim tempat acak + koordinat asli + Google Earth."""
+        kinds = list(funplaces.KIND) + ["acak"]
+        if kind not in kinds:
+            kind = "acak"
+        if kind == "acak":
+            kind = random.choice(list(funplaces.KIND))
+        if kind == "keajaiban":
+            place = random.choice(quiz.WONDERS)
+            label = "Keajaiban Dunia"
+        else:
+            place = random.choice(funplaces.KIND[kind]["items"])
+            label = funplaces.KIND[kind]["label"]
+
+        point = wiki.coordinates(place["wiki"]) or place.get("point")
+        self._send(chat_id, f"🎲 {label} acak: {place['name']}")
+        try:
+            photos = wiki.photos(place["wiki"])
+            if photos:
+                tg.send_media_group(self.token, chat_id, photos, f"📷 {place['name']}")
+        except Exception as exc:
+            print(f"[!] Foto gagal: {exc}")
+        detail = coords.info(place["name"], point)
+        if detail:
+            self._send(chat_id, detail, tg.action_keyboard())
 
     def _reveal(self, entry):
         """Tambahkan koordinat & link Google Earth saat jawaban dibuka."""
@@ -234,6 +261,8 @@ class GeoBot:
                 parts = data.split(":")
                 if len(parts) == 3:
                     self._new_quiz(chat_id, parts[2], parts[1] == "foto")
+            elif data.startswith("k:"):
+                self._random_coord(chat_id, data[2:])
             elif data == "q:hint":
                 self._hint(chat_id)
             elif data == "q:theory":
@@ -312,6 +341,8 @@ class GeoBot:
             self._ask_category(chat_id)
         elif command == "/peta":
             self._send(chat_id, "🗺 GeoQuizMap: " + MAP_URL)
+        elif command == "/koordinat":
+            self._send(chat_id, "🎯 Pilih koordinat acak:", tg.coord_keyboard())
         elif command == "/teori":
             self._theory_start(chat_id)
         elif command == "/hint":

@@ -34,6 +34,7 @@ DI TELEGRAM
   /score                lihat skor
   /teori                mode tanya apa saja (OpenRouter)
   /peta                 buka GeoQuizMap (Leaflet gratis)
+  /koordinat            koordinat acak: keajaiban / seru / serem
   /help                 bantuan
 
 Foto diambil dari Wikipedia/Wikimedia. Gratis, tanpa install apa-apa.

@@ -27,6 +27,7 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /score        → skor kamu
 /teori        → tanya apa saja lewat OpenRouter
 /peta         → buka GeoQuizMap
+/koordinat    → pilih acak: Keajaiban Dunia / Seru / Serem / Acak Semua
 /apikey <key> → opsional, pakai key sendiri (jangan cuma /apikey)
 ```
 

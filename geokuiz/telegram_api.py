@@ -111,6 +111,19 @@ def set_commands(token, commands):
         return None
 
 
+def coord_keyboard():
+    return {"inline_keyboard": [
+        [
+            {"text": "🏛 Keajaiban Dunia", "callback_data": "k:keajaiban"},
+            {"text": "🎢 Seru", "callback_data": "k:seru"},
+        ],
+        [
+            {"text": "👻 Serem", "callback_data": "k:serem"},
+            {"text": "🎲 Acak Semua", "callback_data": "k:acak"},
+        ],
+    ]}
+
+
 def category_keyboard():
     return {"inline_keyboard": [
         [
