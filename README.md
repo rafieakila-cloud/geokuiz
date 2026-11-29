@@ -32,6 +32,10 @@ jadi lebih pas untuk keajaiban dunia dan landmark.
 /about        → identitas bot & kreator (Farhat Akila rafie)
 /petualang    → cerita geografi bersambung + hadiah foto/koordinat
 /bos          → boss battle 9 soal cepat (muncul otomatis setelah 5 benar)
+/aktivasi     → tombol AKTIVASI SEKARANG → web daftar → token gratis
+/aktivasitoken <GK-...> → notif GEOQUIZ BOT ACTIVE
+/try          → web soal siap pakai, tanpa emoji
+/downloadoffline → link HTML, download saat online, buka offline
 /radio <kata> → radio publik (radio-browser.info, link stream resmi)
 /tv <kata>    → saluran TV resmi (link livestream official)
 /cuaca <kota> → suhu, kelembapan, angin (Open-Meteo)

@@ -38,6 +38,10 @@ DI TELEGRAM
   /about                tentang bot & kreator
   /petualang            mode cerita petualangan
   /bos                  boss battle 9 soal cepat
+  /aktivasi             daftar & dapat token gratis
+  /aktivasitoken <GK-...>  aktifkan bot
+  /try                  coba soal di websaite
+  /downloadoffline      link HTML soal offline
   /radio <kata>         cari radio publik
   /tv <kata>            saluran TV resmi
   /cuaca <kota>         cuaca kota

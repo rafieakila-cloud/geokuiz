@@ -114,6 +114,12 @@ def send_voice(token, chat_id, path):
         return json.load(response)
 
 
+def activation_keyboard():
+    return {"inline_keyboard": [[
+        {"text": "AKTIVASI SEKARANG", "callback_data": "act:web"},
+    ]]}
+
+
 def boss_keyboard():
     return {"inline_keyboard": [[
         {"text": "⚔️ LAWAN BOSS", "callback_data": "boss:start"},

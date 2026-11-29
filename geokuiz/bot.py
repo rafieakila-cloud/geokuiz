@@ -7,6 +7,9 @@ from . import adventure, ai, beep, config, coords, funplaces, quiz, telegram_api
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
+AKTIVASI_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/aktivasi.html"
+TRY_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-try/main/index.html"
+OFFLINE_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-try/main/offline.html"
 
 COMMANDS = [
     ("newquiz", "Buat kuis baru"),
@@ -22,6 +25,10 @@ COMMANDS = [
     ("cuaca", "Cuaca kota"),
     ("jam", "Jam dunia"),
     ("bos", "Boss battle 9 soal"),
+    ("aktivasi", "Daftar aktivasi bot"),
+    ("aktivasitoken", "Masukkan token aktivasi"),
+    ("try", "Coba soal di websaite"),
+    ("downloadoffline", "Link soal offline"),
     ("petualang", "Mode cerita petualangan"),
     ("createtoken", "Link generator token GeoQuiz"),
     ("apikey", "Simpan API key OpenRouter"),
@@ -40,7 +47,7 @@ API key sudah siap otomatis — tidak perlu /apikey.
 
 Dibuat oleh Farhat Akila rafie.
 
-Perintah: /createtoken • /newquiz • /petualang • /bos • /radio • /tv • /cuaca • /jam • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
+Perintah: /aktivasi • /try • /downloadoffline • /createtoken • /newquiz • /petualang • /bos • /radio • /tv • /cuaca • /jam • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -54,8 +61,11 @@ class GeoBot:
         config.save_state(self.state)
 
     def _send(self, chat_id, text, markup=None):
+        text = ai.clean(text)
+        if config.play_token():
+            text += "\n\n— ANGGOTA BOT"
         try:
-            tg.send_message(self.token, chat_id, ai.clean(text), markup)
+            tg.send_message(self.token, chat_id, text, markup)
         except tg.TelegramError as exc:
             print(f"[!] Gagal kirim: {exc}")
 
@@ -482,6 +492,8 @@ class GeoBot:
                     self._new_quiz(chat_id, parts[2], parts[1] == "foto")
             elif data.startswith("k:"):
                 self._random_coord(chat_id, data[2:])
+            elif data == "act:web":
+                self._send(chat_id, "WEB AKTIVASI:\n" + AKTIVASI_URL)
             elif data == "boss:start":
                 self._boss_start(chat_id)
             elif data == "boss:cancel":
@@ -613,6 +625,39 @@ class GeoBot:
             self._send(chat_id, self._category_text(), tg.category_keyboard())
         elif command in ("/petualang", "/petualangan"):
             self._adventure_start(chat_id)
+        elif command == "/aktivasi":
+            self._send(
+                chat_id,
+                "AKTIVASI GEOQUIZ\nDaftar dulu untuk dapat token gratis.",
+                tg.activation_keyboard(),
+            )
+        elif command == "/aktivasitoken":
+            parts = text.split(maxsplit=1)
+            value = parts[1].strip().upper() if len(parts) > 1 else ""
+            if not re.fullmatch(r"GK-[A-Z0-9]{4}-[A-Z0-9]{4}", value):
+                self._send(chat_id, "Token tidak valid. Daftar lewat /aktivasi dulu.")
+                return
+            config.save_play_token(value)
+            tg.delete_message(self.token, chat_id, message["message_id"])
+            self._send(
+                chat_id,
+                f"GEOQUIZ BOT ACTIVE!!!\nToken {value} teraktivasi.\n"
+                "Fitur terbuka: /try dan /downloadoffline.",
+            )
+        elif command == "/try":
+            if not config.play_token():
+                self._send(chat_id, "Aktivasi dulu lewat /aktivasi.")
+            else:
+                self._send(chat_id, "TRY GEOQUIZ — soal siap pakai, tanpa emoji:\n" + TRY_URL)
+        elif command == "/downloadoffline":
+            if not config.play_token():
+                self._send(chat_id, "Aktivasi dulu lewat /aktivasi.")
+            else:
+                self._send(
+                    chat_id,
+                    "DOWNLOAD VERSI OFFLINE:\n" + OFFLINE_URL + "\n\n"
+                    "Download saat online. Setelah tersimpan, buka file HTML itu kapan saja tanpa internet.",
+                )
         elif command == "/bos":
             self._boss_start(chat_id)
         elif command == "/radio":
