@@ -9,6 +9,7 @@ CONFIG_DIR = Path.home() / ".geokuiz"
 KEY_FILE = Path(os.environ.get("GEOKUIZ_KEY_FILE", str(CONFIG_DIR / "key.txt")))
 TOKEN_FILE = CONFIG_DIR / "token.txt"
 STATE_FILE = Path(os.environ.get("GEOKUIZ_STATE_FILE", str(CONFIG_DIR / "state.json")))
+PLAY_TOKEN_FILE = CONFIG_DIR / "play_token.txt"
 
 DEFAULT_MODEL = "openai/gpt-4o-mini"
 _lock = threading.Lock()
@@ -58,6 +59,17 @@ def save_key(value):
 
 def save_token(value):
     _write(TOKEN_FILE, value)
+
+
+def save_play_token(value):
+    _write(PLAY_TOKEN_FILE, value)
+
+
+def play_token():
+    try:
+        return PLAY_TOKEN_FILE.read_text(encoding="utf-8").strip() if PLAY_TOKEN_FILE.exists() else ""
+    except Exception:
+        return ""
 
 
 def load_state():

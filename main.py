@@ -25,8 +25,9 @@ PAKAI
 
 DI TELEGRAM
   /start                sapaan
-  /createtoken          link & cara bikin token OpenRouter
-  /apikey <token>       simpan token (alias: /token)
+  /createtoken          link generator token GeoQuiz
+  /token <GK-...>       pakai token dari website
+  /apikey <sk-or-...>   simpan API key OpenRouter (opsional)
   /newquiz              buat kuis baru
   /hint                 petunjuk berikutnya
   /skip                 lihat jawaban

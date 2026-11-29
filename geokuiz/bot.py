@@ -1,10 +1,12 @@
 """Logika Quiz Geografi Bot."""
 
 import random
+import re
 
 from . import ai, config, coords, quiz, telegram_api as tg, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
+TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
 
 COMMANDS = [
     ("newquiz", "Buat kuis baru"),
@@ -271,27 +273,31 @@ class GeoBot:
         elif command in ("/createtoken", "/createkey"):
             self._send(
                 chat_id,
-                "🔑 BUAT TOKEN / API KEY\n\n"
-                "1. Buka https://openrouter.ai/keys\n"
-                "2. Daftar / login pakai email\n"
-                "3. Isi nama token, lalu klik Create Token\n"
-                "4. Salin token yang muncul (sk-or-...)\n"
-                "5. Kirim ke bot: /apikey <token>\n\n"
-                "Setelah itu bot langsung kasih foto dunia acak + koordinat Google Earth.",
+                "🔑 BUAT TOKEN GEOQUIZ\n\n"
+                f"Buka website generator token:\n{TOKEN_URL}\n\n"
+                "1. Klik Buat Token\n"
+                "2. Salin token (format GK-XXXX-XXXX)\n"
+                "3. Kirim ke bot: /token <token>\n\n"
+                "Langsung dapat foto dunia acak + koordinat Google Earth.",
             )
-        elif command in ("/apikey", "/token"):
+        elif command == "/token":
+            parts = text.split(maxsplit=1)
+            value = parts[1].strip().upper() if len(parts) > 1 else ""
+            if not re.fullmatch(r"GK-[A-Z0-9]{4}-[A-Z0-9]{4}", value):
+                self._send(chat_id, "Token tidak valid. Buat dulu lewat /createtoken.")
+                return
+            config.save_play_token(value)
+            tg.delete_message(self.token, chat_id, message["message_id"])
+            self._send(chat_id, f"✔ Token {value} aktif! Ini hadiahmu:")
+            self._surprise(chat_id)
+        elif command == "/apikey":
             parts = text.split(maxsplit=1)
             if len(parts) < 2 or not parts[1].strip():
                 self._send(chat_id, "Ketik: /apikey <sk-or-...>")
                 return
-            value = parts[1].strip()
-            config.save_key(value)
+            config.save_key(parts[1].strip())
             tg.delete_message(self.token, chat_id, message["message_id"])
-            self._send(
-                chat_id,
-                "✔ Token tersimpan! Sekarang kamu bisa /newquiz, /teori, atau /peta.",
-            )
-            self._surprise(chat_id)
+            self._send(chat_id, "✔ API key OpenRouter tersimpan.")
         elif command == "/tokenbot":
             parts = text.split(maxsplit=1)
             if len(parts) < 2:
