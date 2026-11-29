@@ -25,6 +25,10 @@ PAKAI
   geokuiz bantuan       tampilkan ini
 
 DI TELEGRAM
+  /login <username>     login GeogQuiz (2FA demo)
+  /logout               keluar akun
+  /profile              lihat akun
+  /history              riwayat percakapan
   /start                sapaan
   /createtoken          link generator token GeoQuiz
   /token <GK-...>       pakai token dari website

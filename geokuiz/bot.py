@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import adventure, ai, beep, config, coords, funplaces, quiz, telegram_api as tg, web, wiki
+from . import accounts, adventure, ai, beep, config, coords, funplaces, quiz, telegram_api as tg, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -38,6 +38,10 @@ COMMANDS = [
     ("peta", "Buka GeoQuizMap"),
     ("koordinat", "Koordinat acak: seru/serem/keajaiban"),
     ("ping", "Cek kecepatan bot"),
+    ("login", "Login GeogQuiz"),
+    ("logout", "Keluar akun"),
+    ("profile", "Lihat akun kamu"),
+    ("history", "Riwayat percakapan"),
     ("help", "Bantuan"),
 ]
 
@@ -50,7 +54,7 @@ API key sudah siap otomatis — tidak perlu /apikey.
 
 Dibuat oleh Farhat Akila rafie.
 
-Perintah: /aktivasi • /try • /downloadoffline • /createtoken • /newquiz • /petualang • /bos • /radio • /tv • /cuaca • /jam • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
+Perintah: /login • /aktivasi • /try • /newquiz • /petualang • /bos • /radio • /tv • /cuaca • /jam • /koordinat • /score • /leaderboard • /level • /kategori • /peta • /teori • /about • /help
 Tombol 📚 Teori bisa dipakai untuk tanya apa saja."""
 
 
@@ -74,7 +78,7 @@ class GeoBot:
             print(f"[!] Gagal kirim: {exc}")
 
     def _ask_category(self, chat_id):
-        self._send(chat_id, "🎯 Pilih tipe kuis dulu:", tg.category_keyboard())
+        self._send(chat_id, accounts.greet(chat_id) + "Pilih tipe kuis dulu:", tg.category_keyboard())
 
     def _ask_mode(self, chat_id, category):
         self._send(
@@ -166,7 +170,7 @@ class GeoBot:
             "point": 0,
         }
         self._save()
-        self._send(chat_id, f"🧭 PETUALANGAN dimulai! Destinasi: {place['name']}")
+        self._send(chat_id, accounts.greet(chat_id) + f"PETUALANGAN dimulai! Destinasi: {place['name']}")
         self._adventure_step(chat_id)
 
     def _adventure_end(self, chat_id):
@@ -415,7 +419,8 @@ class GeoBot:
     def _theory(self, chat_id, question):
         entry = self.state.setdefault(str(chat_id), {})
         entry["mode"] = "theory"
-        history = entry.setdefault("chat", [])
+        logged = accounts.is_logged_in(chat_id)
+        history = accounts.history(chat_id, 10) if logged else entry.setdefault("chat", [])
         lowered = question.lower()
         asks_creator = (
             ("siapa" in lowered or "who" in lowered)
@@ -428,13 +433,17 @@ class GeoBot:
             answer = f"Saya dibuat oleh {ai.CREATOR}."
         else:
             try:
-                answer = ai.chat(config.key(), config.model(), question, history[-6:])
+                answer = ai.chat(config.key(), config.model(), question, history)
             except ai.AIError as exc:
                 self._send(chat_id, f"⚠ {exc}")
                 return
-        history.append({"role": "user", "content": question})
-        history.append({"role": "assistant", "content": answer})
-        self._save()
+        if logged:
+            accounts.append(chat_id, "user", question)
+            accounts.append(chat_id, "assistant", answer)
+        else:
+            history.append({"role": "user", "content": question})
+            history.append({"role": "assistant", "content": answer})
+            self._save()
         self._send(chat_id, answer, tg.action_keyboard())
 
     def _theory_start(self, chat_id):
@@ -595,10 +604,54 @@ class GeoBot:
         lowered = text.lower()
         command = lowered.split()[0]
 
-        if command == "/ping":
+        if command == "/login":
+            parts = text.split(maxsplit=1)
+            value = parts[1].strip() if len(parts) > 1 else ""
+            if not value:
+                self._send(chat_id, "Ketik /login <username>, misal /login rafie")
+                return
+            if value.isdigit() and len(value) == 6:
+                if accounts.verify(chat_id, value):
+                    self._send(
+                        chat_id,
+                        f"✔ Login berhasil. Halo {accounts.name(chat_id)}! "
+                        "AI sekarang ingat percakapan kita.",
+                    )
+                else:
+                    self._send(chat_id, "Kode salah atau sudah kedaluwarsa. Ketik /login <username> lagi.")
+                return
+            code = accounts.begin(chat_id, value)
+            self._send(
+                chat_id,
+                f"Login sebagai {value}.\nKode verifikasi (2FA demo): {code}\n"
+                f"Kirim: /login {code}",
+            )
+        elif command == "/logout":
+            accounts.logout(chat_id)
+            self._send(chat_id, "✔ Kamu sudah logout.")
+        elif command == "/profile":
+            if accounts.is_logged_in(chat_id):
+                self._send(
+                    chat_id,
+                    f"👤 Akun: {accounts.name(chat_id)}\n"
+                    f"Riwayat tersimpan: {len(accounts.history(chat_id, 20))} pesan",
+                )
+            else:
+                self._send(chat_id, "Belum login. Ketik /login <username>.")
+        elif command == "/history":
+            items = accounts.history(chat_id, 8)
+            if not items:
+                self._send(chat_id, "Belum ada riwayat. Login dulu lalu ngobrol di /teori.")
+            else:
+                lines = ["📜 RIWAYAT"]
+                for item in items:
+                    role = "Kamu" if item["role"] == "user" else "Bot"
+                    lines.append(f"{role}: {item['content'][:150]}")
+                self._send(chat_id, "\n".join(lines))
+        elif command == "/ping":
             self._send(chat_id, "PONG — bot merespons.")
         elif command in ("/start", "/help"):
-            self._send(chat_id, WELCOME, tg.action_keyboard())
+            self._send(chat_id, accounts.greet(chat_id) + WELCOME, tg.action_keyboard())
         elif command in ("/createtoken", "/createkey"):
             self._send(
                 chat_id,
