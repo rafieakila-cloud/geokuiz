@@ -10,6 +10,9 @@ https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html
 
 Peta ini memakai Leaflet + OpenStreetMap, bisa dibuka dari HP. Di bot, ketik `/peta`.
 
+Koordinat yang dikirim bot diambil dari data Wikipedia (bukan titik tengah negara),
+jadi lebih pas untuk keajaiban dunia dan landmark.
+
 ## Alur di Telegram
 
 ```

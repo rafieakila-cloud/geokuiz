@@ -30,12 +30,12 @@ PLACES = {
 }
 
 
-def info(name):
-    point = PLACES.get(name)
-    if not point:
+def info(name, point=None):
+    latlon = point or PLACES.get(name)
+    if not latlon:
         return ""
-    lat, lon = point
-    earth = f"https://earth.google.com/web/@{lat},{lon},12000d"
+    lat, lon = latlon
+    earth = f"https://earth.google.com/web/@{lat},{lon},500a,0d,0h,0t,0r"
     maps = f"https://www.google.com/maps?q={lat},{lon}"
     return (
         f"📍 Koordinat: {lat}, {lon}\n"

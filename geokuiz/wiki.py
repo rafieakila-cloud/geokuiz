@@ -67,6 +67,23 @@ def _thumbnails(titles):
     return result
 
 
+def coordinates(page_title):
+    """Ambil koordinat asli dari Wikipedia (bukan titik tengah negara)."""
+    params = {
+        "action": "query", "titles": page_title,
+        "prop": "coordinates", "colimit": "1", "format": "json",
+    }
+    try:
+        data = _get(API + "?" + urllib.parse.urlencode(params))
+        for page in data.get("query", {}).get("pages", {}).values():
+            points = page.get("coordinates") or []
+            if points:
+                return float(points[0]["lat"]), float(points[0]["lon"])
+    except Exception:
+        pass
+    return None
+
+
 def photos(page_title, count=5) -> List[str]:
     """Return sampai `count` URL foto dari Wikipedia (satu request saja)."""
     params = {

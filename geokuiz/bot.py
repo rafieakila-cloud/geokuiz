@@ -88,6 +88,7 @@ class GeoBot:
         new_entry = quiz.new_entry(category, target, photos, lines)
         new_entry["options"] = options
         new_entry["with_photos"] = with_photos
+        new_entry["point"] = wiki.coordinates(target["wiki"])
         new_entry["total"] = entry.get("total", 0)
         new_entry["correct"] = entry.get("correct", 0)
         self.state[str(chat_id)] = new_entry
@@ -114,7 +115,7 @@ class GeoBot:
 
     def _reveal(self, entry):
         """Tambahkan koordinat & link Google Earth saat jawaban dibuka."""
-        return coords.info(entry.get("target", ""))
+        return coords.info(entry.get("target", ""), entry.get("point"))
 
     def _surprise(self, chat_id):
         """Hadiah setelah token aktif: foto dunia acak + koordinat."""
@@ -126,7 +127,8 @@ class GeoBot:
                 tg.send_media_group(self.token, chat_id, photos, f"📷 {place['name']}")
         except Exception as exc:
             print(f"[!] Foto hadiah gagal: {exc}")
-        detail = coords.info(place["name"])
+        point = wiki.coordinates(place["wiki"])
+        detail = coords.info(place["name"], point)
         if detail:
             self._send(chat_id, detail, tg.action_keyboard())
 
