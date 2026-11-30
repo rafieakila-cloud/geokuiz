@@ -1,4 +1,4 @@
-"""OAuth beneran: GitHub, Google, GitLab untuk GeoQuiz."""
+"""OAuth GitHub untuk GeoQuiz (Google & GitLab dinonaktifkan)."""
 
 import json
 import os

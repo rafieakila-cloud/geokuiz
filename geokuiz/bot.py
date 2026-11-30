@@ -707,7 +707,7 @@ class GeoBot:
             url = base + "/auth?chat_id=" + str(chat_id)
             self._send(
                 chat_id,
-                "🔐 Login beneran lewat GitHub / Google / GitLab:",
+                "🔐 Login beneran lewat GitHub:",
                 {"inline_keyboard": [[{"text": "LOGIN OAUTH", "url": url}]]},
             )
         elif command == "/login":
