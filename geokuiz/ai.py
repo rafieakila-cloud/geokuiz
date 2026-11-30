@@ -225,11 +225,20 @@ def vision(key, model, image_bytes, hint=""):
     return {"nama": clean(content)[:80] or "-", "negara": "-", "keyakinan": 0, "keterangan": ""}
 
 
-def chat(key, model, question, history=None, context=""):
+PERSONAS = {
+    "guru": "Kamu adalah guru geografi yang sabar, jelas, dan suka memberi contoh.",
+    "teman": "Kamu adalah teman sebaya yang ngobrol santai, seru, dan pakai bahasa sehari-hari.",
+    "detektif": "Kamu adalah detektif geografi. Jawab seperti sedang menyelidiki jejak, penuh rasa penasaran.",
+    "profesor": "Kamu adalah profesor geografi yang mendalam, rapi, dan suka istilah ilmu.",
+    "lucu": "Kamu adalah bot geografi yang humoris dan suka bercanda ringan, tapi tetap akurat.",
+}
+
+
+def chat(key, model, question, history=None, context="", persona="guru"):
     """Mode Teori: tanya apa saja, dijawab AI OpenRouter."""
     if not key:
         raise AIError("API key belum diisi. Ketik /apikey <sk-or-...>")
-    system = SYSTEM_TEORI
+    system = SYSTEM_TEORI + "\n\nGAYA BICARA: " + PERSONAS.get(persona, PERSONAS["guru"])
     if context:
         system += (
             "\n\nGUNAKAN data berikut sebagai sumber utama jawabanmu. "

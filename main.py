@@ -37,6 +37,8 @@ DI TELEGRAM
   /profile              lihat akun
   /history              riwayat percakapan (SQLite)
   /pustaka <topik>      cari fakta geografi (RAG)
+  /persona              gaya bicara AI (guru/teman/detektif/profesor/lucu)
+  /fakta                fakta geografi random
   /ads                  iklan harian + takedown
   /premium              paket Go/Pro pakai koin Oupt
   /coinsecret           koin Oupt (simulasi unlimited)

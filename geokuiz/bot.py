@@ -61,6 +61,8 @@ COMMANDS = [
     ("backup", "Unduh backup akun"),
     ("export", "Ekspor catatan & riwayat"),
     ("stat", "Statistik akun"),
+    ("persona", "Gaya bicara AI"),
+    ("fakta", "Fakta geografi random"),
     ("help", "Bantuan"),
 ]
 
@@ -502,7 +504,7 @@ class GeoBot:
             try:
                 answer = ai.chat(
                     config.key(), config.model(), question, history,
-                    rag.context(question),
+                    rag.context(question), db.setting(f"persona:{chat_id}", "guru"),
                 )
             except ai.AIError as exc:
                 self._send(chat_id, f"⚠ {exc}")
@@ -673,6 +675,11 @@ class GeoBot:
                         f"✘ Salah. Jawaban benar nomor {correct + 1}.",
                     )
                     self._update_score(chat_id, False)
+            elif data.startswith("ps:"):
+                persona = data[3:]
+                if persona in ai.PERSONAS:
+                    db.set_setting(f"persona:{chat_id}", persona)
+                    self._send(chat_id, f"🎭 Persona AI diset: {persona}. Ketik /teori untuk coba.")
             elif data.startswith("ad:"):
                 if data == "ad:down":
                     ads.takedown(chat_id)
@@ -938,10 +945,10 @@ class GeoBot:
                 self._send(chat_id, "GitLab OAuth belum dikonfigurasi di Railway.")
                 return
             base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"
-            url = base + "/auth?mode=secret&chat_id=" + str(chat_id)
+            url = base + "/auth?mode=simple&chat_id=" + str(chat_id)
             self._send(
                 chat_id,
-                "Login via GitLab:",
+                "Login via GitLab (biasa, tanpa dark net):",
                 {"inline_keyboard": [[{"text": "LOGIN GITLAB", "url": url}]]},
             )
         elif command == "/loginouth":
@@ -1249,6 +1256,20 @@ class GeoBot:
             self._send(
                 chat_id,
                 "> anonymous mode: " + ("ON" if current != "on" else "OFF"),
+            )
+        elif command == "/persona":
+            current = db.setting(f"persona:{chat_id}", "guru")
+            self._send(
+                chat_id,
+                f"🎭 Persona AI saat ini: {current}\nPilih gaya bicara:",
+                tg.persona_keyboard(),
+            )
+        elif command == "/fakta":
+            from . import knowledge
+            fact = random.choice(knowledge.FACTS)
+            self._send(
+                chat_id,
+                "💡 FAKTA GEOGRAFI\n" + fact["text"] + "\n\nTanya lebih lanjut: /teori",
             )
         elif command == "/pustaka":
             parts = text.split(maxsplit=1)

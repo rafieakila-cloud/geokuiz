@@ -170,6 +170,14 @@ def send_voice(token, chat_id, path, filename=None, content_type=None):
         return json.load(response)
 
 
+def persona_keyboard():
+    names = ["guru", "teman", "detektif", "profesor", "lucu"]
+    return {"inline_keyboard": [
+        [{"text": name.title(), "callback_data": f"ps:{name}"} for name in names[:3]],
+        [{"text": name.title(), "callback_data": f"ps:{name}"} for name in names[3:]],
+    ]}
+
+
 def activation_keyboard():
     return {"inline_keyboard": [[
         {"text": "AKTIVASI SEKARANG", "callback_data": "act:web"},
