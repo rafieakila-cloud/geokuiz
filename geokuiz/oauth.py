@@ -15,7 +15,7 @@ from . import config, db
 # Command rahasia passkey--rout memakai SECRET_PROVIDERS (3 provider).
 NORMAL_PROVIDERS = ("github",)
 SECRET_PROVIDERS = ("gitlab",)
-PROVIDERS = SECRET_PROVIDERS
+PROVIDERS = tuple(dict.fromkeys(NORMAL_PROVIDERS + SECRET_PROVIDERS))
 
 AUTH_URL = {
     "github": "https://github.com/login/oauth/authorize",
