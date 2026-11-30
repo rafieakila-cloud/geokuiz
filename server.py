@@ -56,9 +56,10 @@ class Handler(BaseHTTPRequestHandler):
             parts = path.split("/")
             provider = parts[2] if len(parts) > 2 else ""
             chat_id = (query.get("chat_id") or [""])[0]
+            mode = (query.get("mode") or ["normal"])[0]
             try:
                 if len(parts) == 3:
-                    self._redirect(oauth.authorize_url(provider, chat_id))
+                    self._redirect(oauth.authorize_url(provider, chat_id, mode))
                     return
                 if len(parts) == 4 and parts[3] == "callback":
                     session, name, used = oauth.callback(provider, query)

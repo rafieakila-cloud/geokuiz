@@ -1,5 +1,6 @@
-"""OAuth GitHub untuk GeoQuiz (Google & GitLab dinonaktifkan)."""
+"""OAuth GeoQuiz: GitHub untuk /loginouth, tiga provider untuk mode rahasia."""
 
+import hashlib
 import json
 import os
 import secrets
@@ -10,28 +11,31 @@ from datetime import datetime
 
 from . import config, db
 
-# Sesuai keputusan: hanya GitHub yang aktif. Google & GitLab dinonaktifkan.
-PROVIDERS = ("github",)
+# /loginouth memakai NORMAL_PROVIDERS (GitHub saja).
+# Command rahasia passkey--rout memakai SECRET_PROVIDERS (3 provider).
+NORMAL_PROVIDERS = ("github",)
+SECRET_PROVIDERS = ("github", "gitlab", "discord")
+PROVIDERS = SECRET_PROVIDERS
 
 AUTH_URL = {
     "github": "https://github.com/login/oauth/authorize",
-    "google": "https://accounts.google.com/o/oauth2/v2/auth",
     "gitlab": "https://gitlab.com/oauth/authorize",
+    "discord": "https://discord.com/oauth2/authorize",
 }
 TOKEN_URL = {
     "github": "https://github.com/login/oauth/access_token",
-    "google": "https://oauth2.googleapis.com/token",
     "gitlab": "https://gitlab.com/oauth/token",
+    "discord": "https://discord.com/api/oauth2/token",
 }
 PROFILE_URL = {
     "github": "https://api.github.com/user",
-    "google": "https://openidconnect.googleapis.com/v1/userinfo",
     "gitlab": "https://gitlab.com/api/v4/user",
+    "discord": "https://discord.com/api/users/@me",
 }
 SCOPE = {
     "github": "read:user user:email",
-    "google": "openid email profile",
     "gitlab": "read_user",
+    "discord": "identify",
 }
 
 
@@ -54,7 +58,12 @@ def credentials(provider):
 
 
 def configured(provider=None):
-    targets = (provider,) if provider else PROVIDERS
+    if provider is None:
+        targets = NORMAL_PROVIDERS
+    elif isinstance(provider, str):
+        targets = (provider,)
+    else:
+        targets = tuple(provider)
     return all(all(credentials(item)) for item in targets if item in PROVIDERS)
 
 
@@ -73,14 +82,14 @@ def _request(url, data=None, headers=None, method=None):
         return response.read()
 
 
-def authorize_url(provider, chat_id):
+def authorize_url(provider, chat_id, mode="normal"):
     if provider not in PROVIDERS:
         raise OAuthError("Provider tidak dikenal")
     client_id, _ = credentials(provider)
     if not client_id:
         raise OAuthError(f"{provider} belum dikonfigurasi")
     state = secrets.token_urlsafe(12)
-    db.save_oauth_state(state, str(chat_id), provider)
+    db.save_oauth_state(state, str(chat_id), provider, mode)
     params = {
         "client_id": client_id,
         "redirect_uri": redirect_uri(provider),
@@ -97,8 +106,10 @@ def callback(provider, params):
         raise OAuthError("Provider tidak dikenal")
     code = params.get("code", [""])[0]
     state = params.get("state", [""])[0]
-    if not code or not db.get_oauth_state(state, provider):
+    state_row = db.get_oauth_state(state, provider)
+    if not code or not state_row:
         raise OAuthError("State tidak valid atau kode tidak ada")
+    chat_id, mode = state_row
 
     _, secret = credentials(provider)
     payload = {
@@ -134,12 +145,24 @@ def callback(provider, params):
 
     name = profile.get("name") or profile.get("login") or profile.get("username") or "Pengguna"
     email = profile.get("email", "")
-    chat_id = db.get_oauth_state(state, provider) or ""
     db.delete_oauth_state(state)
     session = "GKS-" + secrets.token_urlsafe(8).upper().replace("-", "")
-    db.save_oauth_session(session, chat_id, provider, name[:40], email[:80])
+    db.save_oauth_session(session, chat_id, provider, name[:40], email[:80], mode)
     return session, name[:40], provider
 
 
 def consume(session):
     return db.use_oauth_session(session)
+
+
+def new_passkey():
+    return "GP-" + secrets.token_urlsafe(4).upper().replace("-", "")
+
+
+def hash_passkey(value):
+    return hashlib.sha256(str(value).strip().encode("utf-8")).hexdigest()
+
+
+def passkey_ok(chat_id, value):
+    stored = db.passkey_hash(chat_id)
+    return bool(stored and stored == hash_passkey(value))

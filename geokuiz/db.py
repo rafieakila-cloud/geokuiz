@@ -22,10 +22,25 @@ def connect():
         )
     """)
     connection.execute("""
+        CREATE TABLE IF NOT EXISTS ghost_passkey (
+            chat_id TEXT PRIMARY KEY,
+            hash TEXT NOT NULL
+        )
+    """)
+    try:
+        connection.execute("ALTER TABLE oauth_state ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal'")
+    except Exception:
+        pass
+    try:
+        connection.execute("ALTER TABLE oauth_session ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal'")
+    except Exception:
+        pass
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS oauth_state (
             state TEXT PRIMARY KEY,
             chat_id TEXT NOT NULL,
             provider TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'normal',
             created TEXT NOT NULL
         )
     """)
@@ -36,6 +51,7 @@ def connect():
             provider TEXT NOT NULL,
             name TEXT NOT NULL,
             email TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'normal',
             created TEXT NOT NULL
         )
     """)
@@ -112,21 +128,21 @@ def account(chat_id):
     return {"username": row[0], "login": bool(row[1])}
 
 
-def save_oauth_state(state, chat_id, provider):
+def save_oauth_state(state, chat_id, provider, mode="normal"):
     with connect() as connection:
         connection.execute(
-            "INSERT INTO oauth_state(state, chat_id, provider, created) VALUES(?,?,?,?)",
-            (state, chat_id, provider, datetime.now().isoformat(timespec="seconds")),
+            "INSERT INTO oauth_state(state, chat_id, provider, mode, created) VALUES(?,?,?,?,?)",
+            (state, chat_id, provider, mode, datetime.now().isoformat(timespec="seconds")),
         )
 
 
 def get_oauth_state(state, provider):
     with connect() as connection:
         row = connection.execute(
-            "SELECT chat_id FROM oauth_state WHERE state=? AND provider=?",
+            "SELECT chat_id, mode FROM oauth_state WHERE state=? AND provider=?",
             (state, provider),
         ).fetchone()
-    return row[0] if row else None
+    return (row[0], row[1]) if row else None
 
 
 def delete_oauth_state(state):
@@ -134,25 +150,42 @@ def delete_oauth_state(state):
         connection.execute("DELETE FROM oauth_state WHERE state=?", (state,))
 
 
-def save_oauth_session(token, chat_id, provider, name, email):
+def save_oauth_session(token, chat_id, provider, name, email, mode="normal"):
     with connect() as connection:
         connection.execute(
-            "INSERT INTO oauth_session(token, chat_id, provider, name, email, created) "
-            "VALUES(?,?,?,?,?,?)",
-            (token, chat_id, provider, name, email, datetime.now().isoformat(timespec="seconds")),
+            "INSERT INTO oauth_session(token, chat_id, provider, name, email, mode, created) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (token, chat_id, provider, name, email, mode, datetime.now().isoformat(timespec="seconds")),
         )
 
 
 def use_oauth_session(token):
     with connect() as connection:
         row = connection.execute(
-            "SELECT chat_id, provider, name FROM oauth_session WHERE token=?", (token,)
+            "SELECT chat_id, provider, name, mode FROM oauth_session WHERE token=?", (token,)
         ).fetchone()
         if row:
             connection.execute("DELETE FROM oauth_session WHERE token=?", (token,))
     if not row:
         return None
-    return {"chat_id": row[0], "provider": row[1], "name": row[2]}
+    return {"chat_id": row[0], "provider": row[1], "name": row[2], "mode": row[3]}
+
+
+def passkey_hash(chat_id):
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT hash FROM ghost_passkey WHERE chat_id=?", (str(chat_id),)
+        ).fetchone()
+    return row[0] if row else None
+
+
+def save_passkey(chat_id, hashed):
+    with connect() as connection:
+        connection.execute(
+            "INSERT INTO ghost_passkey(chat_id, hash) VALUES(?,?) "
+            "ON CONFLICT(chat_id) DO UPDATE SET hash=excluded.hash",
+            (str(chat_id), hashed),
+        )
 
 
 def setting(key, default=""):

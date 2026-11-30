@@ -3,58 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Login GeogQuiz</title>
+<title>Node Auth</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   body {
     margin:0; padding:24px 18px;
-    background:var(--tg-theme-bg-color,#f4f4f6);
-    color:var(--tg-theme-text-color,#1c1c1e);
+    background:var(--tg-theme-bg-color,#0b0b0b);
+    color:var(--tg-theme-text-color,#e8e8e8);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   }
   h1 { font-size:19px; margin:0 0 6px; }
   .sub { font-size:12px; opacity:.65; margin-bottom:22px; }
   .choice {
     display:flex; align-items:center; gap:14px;
-    padding:16px; border-radius:14px; cursor:pointer;
-    background:var(--tg-theme-secondary-bg-color,#fff);
+    padding:15px; margin-bottom:10px; border-radius:12px; cursor:pointer;
+    background:var(--tg-theme-secondary-bg-color,#191919);
     border:2px solid transparent; transition:.15s;
   }
-  .choice:active { border-color:var(--tg-theme-button-color,#007aff); transform:scale(.99); }
+  .choice:active { border-color:#3ddc84; transform:scale(.99); }
   .num {
     width:26px; height:26px; border-radius:8px; flex:none;
-    background:var(--tg-theme-button-color,#007aff); color:#fff;
-    font-size:11px; font-weight:bold; display:grid; place-items:center;
+    background:#3ddc84; color:#06110a; font-size:11px; font-weight:bold;
+    display:grid; place-items:center;
   }
-  .logo { width:34px; height:34px; flex:none; fill:#181717; }
+  .logo { width:30px; height:30px; flex:none; }
   .label { flex:1; }
   .label b { display:block; font-size:15px; }
   .label small { font-size:11px; opacity:.6; }
   .arrow { font-size:18px; opacity:.4; }
-  .note { font-size:11px; opacity:.55; margin-top:18px; text-align:center; }
+  .note { font-size:11px; opacity:.5; margin-top:18px; text-align:center; }
 </style>
 </head>
 <body>
-  <h1>PILIH LOGIN</h1>
-  <div class="sub">Masuk pakai akun aslimu supaya bot bisa memanggil namamu.</div>
-
-  <div class="choice" onclick="masuk()">
-    <div class="num">1</div>
-    <svg class="logo" viewBox="0 0 24 24" aria-label="GitHub logo">
-      <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.01c-3.2.7-3.88-1.54-3.88-1.54-.52-1.34-1.28-1.7-1.28-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/>
-    </svg>
-    <div class="label"><b>GitHub</b><small>Login asli lewat github.com</small></div>
-    <div class="arrow">›</div>
-  </div>
-
-  <div class="note">Setelah login, kamu balik ke bot otomatis.</div>
+  <h1 id="title">PILIH LOGIN</h1>
+  <div class="sub" id="sub"></div>
+  <div id="list"></div>
+  <div class="note" id="note"></div>
 
 <script>
 var params = new URLSearchParams(location.search);
 var chatId = params.get("chat_id") || "";
-function masuk() {
-  location.href = "/oauth/github?chat_id=" + encodeURIComponent(chatId);
-}
+var mode = params.get("mode") || "normal";
+var secret = mode === "secret";
+var all = [
+  ["github","GitHub","https://cdn.simpleicons.org/github/ffffff"],
+  ["gitlab","GitLab","https://cdn.simpleicons.org/gitlab/FC6D26"],
+  ["discord","Discord","https://cdn.simpleicons.org/discord/5865F2"]
+];
+var providers = secret ? all : [all[0]];
+document.getElementById("title").textContent = secret ? "NODE AUTH // DARKNET" : "PILIH LOGIN";
+document.getElementById("sub").textContent = secret
+  ? "Identitas terverifikasi. Pilih node untuk masuk."
+  : "Masuk pakai akun aslimu supaya bot bisa memanggil namamu.";
+document.getElementById("note").textContent = secret
+  ? "> clearance: GHOST after auth"
+  : "Setelah login, kamu balik ke bot otomatis.";
+
+var list = document.getElementById("list");
+providers.forEach(function(p, i){
+  var el = document.createElement("div");
+  el.className = "choice";
+  el.innerHTML =
+    '<div class="num">' + (i + 1) + '</div>' +
+    '<img class="logo" src="' + p[2] + '" alt="' + p[1] + '">' +
+    '<div class="label"><b>' + p[1] + '</b><small>Login asli lewat ' + p[1] + '</small></div>' +
+    '<div class="arrow">›</div>';
+  el.onclick = function(){
+    location.href = "/oauth/" + p[0] + "?chat_id=" + encodeURIComponent(chatId)
+      + "&mode=" + mode;
+  };
+  list.appendChild(el);
+});
 if (window.Telegram && Telegram.WebApp) Telegram.WebApp.ready();
 </script>
 </body>

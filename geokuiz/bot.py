@@ -71,6 +71,7 @@ class GeoBot:
         self.state = config.load_state()
         self.users = {}
         self.media_cache = {}
+        self.ghost_pending = {}
 
     def _save(self):
         config.save_state(self.state)
@@ -425,6 +426,9 @@ class GeoBot:
             self._save()
             self._send(chat_id, f"✘ Belum tepat. Coba lagi, /hint, atau /skip.")
 
+    def _ghost_ok(self, chat_id):
+        return db.setting(f"clearance:{chat_id}") == "GHOST"
+
     def _voice(self, chat_id, text):
         if db.setting(f"suara:{chat_id}", "on") != "on":
             return
@@ -670,11 +674,20 @@ class GeoBot:
                 self._send(chat_id, "Sesi login tidak valid. Ketik /loginouth lagi.")
                 return
             db.oauth_login(chat_id, account["name"], account["provider"])
-            self._send(
-                chat_id,
-                f"✔ Login beneran berhasil sebagai {account['name']} "
-                f"via {account['provider'].upper()}. Halo {account['name']}!",
-            )
+            if account.get("mode") == "secret":
+                db.set_setting(f"clearance:{chat_id}", "GHOST")
+                self._send(
+                    chat_id,
+                    f"> identity verified: {account['name']}@{account['provider']}\n"
+                    "> clearance: GHOST\n"
+                    "> dark commands unlocked: /nexus /decrypt /trace /vault /uplink /blackbox",
+                )
+            else:
+                self._send(
+                    chat_id,
+                    f"✔ Login beneran berhasil sebagai {account['name']} "
+                    f"via {account['provider'].upper()}. Halo {account['name']}!",
+                )
             return
         if message.get("photo"):
             self._handle_photo(chat_id, message)
@@ -682,6 +695,42 @@ class GeoBot:
         text = (message.get("text") or "").strip()
         if chat_id is None or not text:
             return
+
+        if self.ghost_pending.get(chat_id):
+            self.ghost_pending.pop(chat_id, None)
+            if oauth.passkey_ok(chat_id, text):
+                if not oauth.configured(oauth.SECRET_PROVIDERS):
+                    self._send(
+                        chat_id,
+                        "> akses ditolak: GITLAB_CLIENT_ID/SECRET dan "
+                        "DISCORD_CLIENT_ID/SECRET belum diisi di Railway.",
+                    )
+                    return
+                base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"
+                url = base + "/auth?mode=secret&chat_id=" + str(chat_id)
+                self._send(
+                    chat_id,
+                    "> passkey diterima. Pilih node:",
+                    {"inline_keyboard": [[{"text": "NODE AUTH", "url": url}]]},
+                )
+            else:
+                self._send(chat_id, "> passkey ditolak. Ketik passkey--rout untuk ulang.")
+            return
+
+        if text.lower() in ("passkey--rout", "/passkey--rout"):
+            if not db.passkey_hash(chat_id):
+                code = oauth.new_passkey()
+                db.save_passkey(chat_id, oauth.hash_passkey(code))
+                self._send(
+                    chat_id,
+                    f"> PASSKEY BARU: {code}\n"
+                    "> Simpan kode ini. Ketik passkey--rout lagi, lalu masukkan kodenya.",
+                )
+            else:
+                self.ghost_pending[chat_id] = True
+                self._send(chat_id, "> MASUKKAN PASSKEY RAHASIA:")
+            return
+
         lowered = text.lower()
         command = lowered.split()[0]
 
@@ -763,6 +812,85 @@ class GeoBot:
                 "📸 KIRIM FOTO ke bot ini — AI akan menebak tempat/landmarknya, "
                 "lalu menampilkan koordinat dan link Google Earth.\n"
                 "Boleh tambah caption sebagai petunjuk.",
+            )
+        elif command in ("/nexus", "/decrypt"):
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            parts = text.split(maxsplit=1)
+            query = parts[1].strip() if len(parts) > 1 else ""
+            if not query:
+                self._send(chat_id, "> /nexus <topik>")
+                return
+            items = rag.retrieve(query, 5)
+            prefix = "> DECRYPTING ARCHIVE..." if command == "/decrypt" else "> ACCESSING NEXUS..."
+            if not items:
+                self._send(chat_id, prefix + "\n> tidak ada arsip untuk: " + query)
+            else:
+                self._send(
+                    chat_id,
+                    prefix + "\n> ARSIP DITEMUKAN:\n"
+                    + "\n".join("• " + item["text"] for item in items)
+                    + "\n> source: GeoQuiz dark archive",
+                )
+        elif command == "/trace":
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            parts = text.split(maxsplit=1)
+            place = parts[1].strip() if len(parts) > 1 else ""
+            point = wiki.coordinates(place) or coords.PLACES.get(place)
+            if not point:
+                self._send(chat_id, "> koordinat tidak ditemukan: " + place)
+            else:
+                self._send(chat_id, "> TRACING...\n" + coords.info(place, point))
+        elif command == "/vault":
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            items = accounts.history(chat_id, 8)
+            if not items:
+                self._send(chat_id, "> brankas kosong.")
+            else:
+                self._send(
+                    chat_id,
+                    "> VAULT TERBUKA\n"
+                    + "\n".join(
+                        ("> KAMU: " if item["role"] == "user" else "> BOT: ")
+                        + item["content"][:150] for item in items
+                    ),
+                )
+        elif command == "/uplink":
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            clearance = db.setting(f"clearance:{chat_id}", "GUEST")
+            self._send(
+                chat_id,
+                "> UPLINK STATUS\n"
+                "> node: Railway\n"
+                f"> oauth: {'online' if oauth.configured() else 'offline'}\n"
+                f"> clearance: {clearance}",
+            )
+        elif command in ("/blackbox", "/cipher"):
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            self._send(chat_id, "> SOAL TERENKRIPSI DIMUAT...")
+            self._new_quiz(chat_id, "negara", True)
+            entry = self.state.get(str(chat_id))
+            if entry:
+                entry["clues"] = ["[REDACTED]"] * len(entry.get("clues", []))
+                self._save()
+        elif command == "/ghost":
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            current = db.setting(f"anon:{chat_id}", "off")
+            db.set_setting(f"anon:{chat_id}", "off" if current == "on" else "on")
+            self._send(
+                chat_id,
+                "> anonymous mode: " + ("ON" if current != "on" else "OFF"),
             )
         elif command == "/pustaka":
             parts = text.split(maxsplit=1)
