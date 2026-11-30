@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, oauth, quiz, rag, telegram_api as tg, tts, vault, web, wiki
+from . import achievements, accounts, adventure, ai, beep, coin, config, coords, db, funplaces, oauth, quiz, rag, telegram_api as tg, tts, vault, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -440,6 +440,9 @@ class GeoBot:
             "/cipher          - alias blackbox\n"
             "/ghost           - mode anonim\n"
             "/mcvb            - key vault (15 key)\n"
+            "/coinsecret      - koin FrogB (saldo & grafik)\n"
+            "/trade           - top up FrogB +25\n"
+            "/tambahcoinsecret <n> - top up FrogB\n"
             "/passkey--rout   - verifikasi passkey\n"
             "/loginouth       - login GitHub\n"
             "Coot --secret /open/Root - buka menu ini lagi"
@@ -853,6 +856,23 @@ class GeoBot:
                 "📸 KIRIM FOTO ke bot ini — AI akan menebak tempat/landmarknya, "
                 "lalu menampilkan koordinat dan link Google Earth.\n"
                 "Boleh tambah caption sebagai petunjuk.",
+            )
+        elif command == "/coinsecret":
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh ROOT / GHOST.")
+                return
+            self._send(chat_id, coin.report(chat_id))
+        elif command in ("/trade", "/tambahcoinsecret"):
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh ROOT / GHOST.")
+                return
+            parts = text.split(maxsplit=1)
+            amount = parts[1].strip() if len(parts) > 1 else None
+            added, total = coin.topup(chat_id, amount, command.strip("/"))
+            self._send(
+                chat_id,
+                f"> TOP UP: +{added} FRB\n> saldo: {total} FRB\n"
+                f"> grafik: {coin.chart(chat_id)}\n> SIMULASI — bukan uang asli",
             )
         elif command in ("/mcvb", "/mcv"):
             if not accounts.is_logged_in(chat_id):
