@@ -41,6 +41,7 @@ COMMANDS = [
     ("ping", "Cek kecepatan bot"),
     ("login", "Login GeogQuiz"),
     ("loginouth", "OAuth GitHub"),
+    ("logingitlab", "Login via GitLab"),
     ("oauthcheck", "Cek konfigurasi OAuth"),
     ("passkeycheck", "Cek passkey rahasia"),
     ("logout", "Keluar akun"),
@@ -882,6 +883,17 @@ class GeoBot:
             lines.append(f"BASE URL: {oauth.base_url() or 'KOSONG'}")
             lines.append(f"LAST ERROR: {db.setting('oauth_last_error', '-')}")
             self._send(chat_id, "\n".join(lines))
+        elif command == "/logingitlab":
+            if not oauth.configured("gitlab"):
+                self._send(chat_id, "GitLab OAuth belum dikonfigurasi di Railway.")
+                return
+            base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"
+            url = base + "/auth?mode=secret&chat_id=" + str(chat_id)
+            self._send(
+                chat_id,
+                "Login via GitLab:",
+                {"inline_keyboard": [[{"text": "LOGIN GITLAB", "url": url}]]},
+            )
         elif command == "/loginouth":
             if not oauth.configured():
                 self._send(

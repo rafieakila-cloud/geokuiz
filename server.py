@@ -93,7 +93,9 @@ class Handler(BaseHTTPRequestHandler):
                     f"<h2>OAuth gagal: {exc}</h2>"
                     "<p>Kode GitHub sudah terpakai atau kedaluwarsa. "
                     "Jangan refresh halaman ini — mulai lagi dari tombol di bawah.</p>"
-                    f"<a href='{retry}'>ULANG LOGIN</a>"
+                    f"<a href='{retry}'>ULANG LOGIN GITHUB</a>"
+                    f"<a href='/auth?chat_id={chat_id}&mode=secret' "
+                    "style='background:#FC6D26'>LOGIN VIA GITLAB</a>"
                     "</body></html>"
                 )
                 self._html(400, page)
