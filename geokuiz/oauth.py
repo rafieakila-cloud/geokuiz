@@ -1,7 +1,10 @@
 """OAuth GeoQuiz: GitHub untuk /loginouth, tiga provider untuk mode rahasia."""
 
+import base64
 import hashlib
+import hmac
 import json
+import time
 import os
 import secrets
 import urllib.error
@@ -76,6 +79,45 @@ def redirect_uri(provider):
     return base_url() + "/oauth/" + provider + "/callback"
 
 
+def _secret():
+    return os.environ.get("OAUTH_STATE_SECRET") or os.environ.get("WEBHOOK_SECRET") or "geokuiz"
+
+
+def _b64e(raw):
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _b64d(value):
+    padding = "=" * (-len(value) % 4)
+    return base64.urlsafe_b64decode(value + padding)
+
+
+def make_state(chat_id, provider, mode):
+    payload = json.dumps({
+        "c": str(chat_id), "p": provider, "m": mode, "t": int(time.time())
+    }, separators=(",", ":")).encode("utf-8")
+    body = _b64e(payload)
+    signature = _b64e(hmac.new(_secret().encode(), body.encode(), hashlib.sha256).digest())
+    return body + "." + signature
+
+
+def parse_state(state):
+    try:
+        body, signature = state.split(".", 1)
+    except ValueError:
+        return None
+    expected = _b64e(hmac.new(_secret().encode(), body.encode(), hashlib.sha256).digest())
+    if not hmac.compare_digest(signature, expected):
+        return None
+    try:
+        payload = json.loads(_b64d(body).decode("utf-8"))
+    except Exception:
+        return None
+    if time.time() - payload.get("t", 0) > 3600:
+        return None
+    return payload
+
+
 def _request(url, data=None, headers=None, method=None):
     request = urllib.request.Request(
         url,
@@ -93,7 +135,7 @@ def authorize_url(provider, chat_id, mode="normal"):
     client_id, _ = credentials(provider)
     if not client_id:
         raise OAuthError(f"{provider} belum dikonfigurasi")
-    state = secrets.token_urlsafe(12)
+    state = make_state(chat_id, provider, mode)
     db.save_oauth_state(state, str(chat_id), provider, mode)
     params = {
         "client_id": client_id,
@@ -114,10 +156,10 @@ def callback(provider, params):
         raise OAuthError(f"{failure}: {params.get('error_description', [''])[0]}")
     code = params.get("code", [""])[0]
     state = params.get("state", [""])[0]
-    state_row = db.get_oauth_state(state, provider)
-    if not code or not state_row:
+    payload = parse_state(state)
+    if not code or not payload or payload.get("p") != provider:
         raise OAuthError("State tidak valid atau kode tidak ada")
-    chat_id, mode = state_row
+    chat_id, mode = payload.get("c", ""), payload.get("m", "normal")
 
     _, secret = credentials(provider)
     payload = {
