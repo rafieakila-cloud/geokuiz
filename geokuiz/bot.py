@@ -39,7 +39,8 @@ COMMANDS = [
     ("koordinat", "Koordinat acak: seru/serem/keajaiban"),
     ("ping", "Cek kecepatan bot"),
     ("login", "Login GeogQuiz"),
-    ("loginouth", "OAuth GitHub/Google/GitLab"),
+    ("loginouth", "OAuth GitHub"),
+    ("oauthcheck", "Cek konfigurasi OAuth"),
     ("logout", "Keluar akun"),
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
@@ -684,7 +685,17 @@ class GeoBot:
         lowered = text.lower()
         command = lowered.split()[0]
 
-        if command == "/loginouth":
+        if command == "/oauthcheck":
+            lines = ["🔍 OAUTH CHECK"]
+            for provider in oauth.PROVIDERS:
+                client_id, secret = oauth.credentials(provider)
+                lines.append(
+                    f"{provider.upper()}: ID={'OK' if client_id else 'KOSONG'} "
+                    f"SECRET={'OK' if secret else 'KOSONG'}"
+                )
+            lines.append(f"WEBHOOK_URL: {'OK' if oauth.base_url() else 'KOSONG'}")
+            self._send(chat_id, "\n".join(lines))
+        elif command == "/loginouth":
             if not oauth.configured():
                 self._send(
                     chat_id,

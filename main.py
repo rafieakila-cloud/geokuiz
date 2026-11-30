@@ -26,7 +26,8 @@ PAKAI
 
 DI TELEGRAM
   /login <username>     login GeogQuiz (2FA demo)
-  /loginouth            OAuth beneran GitHub/Google/GitLab
+  /loginouth            OAuth beneran GitHub
+  /oauthcheck           cek variable OAuth
   /logout               keluar akun
   /profile              lihat akun
   /history              riwayat percakapan (SQLite)
