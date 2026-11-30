@@ -45,6 +45,8 @@ COMMANDS = [
     ("oauthcheck", "Cek konfigurasi OAuth"),
     ("passkeycheck", "Cek passkey rahasia"),
     ("logout", "Keluar akun"),
+    ("resetlogin", "Reset sesi login rusak"),
+    ("trial", "Mode tamu 10 menit"),
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
     ("pustaka", "Cari fakta di pustaka geografi"),
@@ -459,6 +461,16 @@ class GeoBot:
 
     def _ghost_ok(self, chat_id):
         return db.setting(f"clearance:{chat_id}") == "GHOST"
+
+    def _trial_ok(self, chat_id):
+        try:
+            started = int(db.setting(f"trial:{chat_id}", "0"))
+        except ValueError:
+            return False
+        return 0 < time.time() - started < 600
+
+    def _can_dark(self, chat_id):
+        return self._ghost_ok(chat_id) or self._trial_ok(chat_id)
 
     def _voice(self, chat_id, text):
         if db.setting(f"suara:{chat_id}", "on") != "on":
@@ -883,6 +895,24 @@ class GeoBot:
             lines.append(f"BASE URL: {oauth.base_url() or 'KOSONG'}")
             lines.append(f"LAST ERROR: {db.setting('oauth_last_error', '-')}")
             self._send(chat_id, "\n".join(lines))
+        elif command == "/trial":
+            db.set_setting(f"trial:{chat_id}", str(int(time.time())))
+            self._send(
+                chat_id,
+                "> TRIAL MODE AKTIF — 10 MENIT\n"
+                "> user: GUEST\n"
+                "> akses: /nexus <topik>, /trace <tempat>, /uplink\n"
+                "> fitur ROOT penuh tetap butuh passkey + OAuth",
+            )
+        elif command == "/resetlogin":
+            accounts.logout(chat_id)
+            db.set_setting(f"clearance:{chat_id}", "GUEST")
+            self.ghost_pending.pop(chat_id, None)
+            self.tools_mode.pop(chat_id, None)
+            self._send(
+                chat_id,
+                "✔ Sesi login direset. Ketik /loginouth atau /logingitlab untuk masuk lagi.",
+            )
         elif command == "/logingitlab":
             if not oauth.configured("gitlab"):
                 self._send(chat_id, "GitLab OAuth belum dikonfigurasi di Railway.")
@@ -1122,7 +1152,7 @@ class GeoBot:
                 )
             self._send(chat_id, "\n".join(lines), vault.keyboard())
         elif command in ("/nexus", "/decrypt"):
-            if not self._ghost_ok(chat_id):
+            if not self._can_dark(chat_id):
                 self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
                 return
             parts = text.split(maxsplit=1)
@@ -1142,7 +1172,7 @@ class GeoBot:
                     + "\n> source: GeoQuiz dark archive",
                 )
         elif command == "/trace":
-            if not self._ghost_ok(chat_id):
+            if not self._can_dark(chat_id):
                 self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
                 return
             parts = text.split(maxsplit=1)
@@ -1169,7 +1199,7 @@ class GeoBot:
                     ),
                 )
         elif command == "/uplink":
-            if not self._ghost_ok(chat_id):
+            if not self._can_dark(chat_id):
                 self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
                 return
             clearance = db.setting(f"clearance:{chat_id}", "GUEST")

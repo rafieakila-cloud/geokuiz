@@ -30,6 +30,8 @@ DI TELEGRAM
   /logingitlab          Login via GitLab (cadangan)
   /oauthcheck           cek variable OAuth
   /passkeycheck         cek passkey rahasia
+  /trial                mode tamu 10 menit
+  /resetlogin           reset sesi rusak
   /logout               keluar akun
   /profile              lihat akun
   /history              riwayat percakapan (SQLite)
