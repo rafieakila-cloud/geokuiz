@@ -20,6 +20,8 @@ PAKAI
   geokuiz polling       jalankan long polling (untuk coba di WSL)
   geokuiz poll_once     proses update sekali (dipakai GitHub Actions)
   geokuiz daily         kirim notif pagi ke semua pengguna aktif
+  geokuiz goodbye       kirim pengumuman akhir ke semua pengguna
+  geokuiz goodbye --stop  kirim pengumuman lalu matikan webhook
   geokuiz setup         lihat status konfigurasi
   geokuiz check         cek token bot & API key
   geokuiz bantuan       tampilkan ini
@@ -119,6 +121,17 @@ def check():
     return 0
 
 
+GOODBYE_TEXT = """📢 PENGUMUMAN AKHIR — GEOQUIZ
+
+GeogQuiz telah berakhir.
+
+Dari developer, Farhat Akila rafie:
+Mohon maaf atas segala kesalahan, keterbatasan, dan gangguan selama perjalanan bot ini. Terima kasih sudah menemani, belajar, dan bermain bersama Geokuiz.
+
+Semoga ilmu dan kenangan geografinya tetap berguna.
+
+— Farhat Akila rafie"""
+
 WAKE_TEXT = (
     "PAGI! GeoQuiz membangunkanmu.\n"
     "Jam 04.50 — waktu latihan geografi.\n"
@@ -172,6 +185,28 @@ def daily():
     return 0
 
 
+def goodbye(delete_webhook=False):
+    token = config.token()
+    if not token:
+        print("[!] TELEGRAM_TOKEN belum ada")
+        return 1
+    sent = 0
+    for chat_id in config.subscribers():
+        try:
+            tg.send_message(token, chat_id, GOODBYE_TEXT)
+            sent += 1
+        except tg.TelegramError as exc:
+            print(f"[!] Gagal kirim ke {chat_id}: {exc}")
+    print(f"✔ Pengumuman terkirim ke {sent} pengguna")
+    if delete_webhook:
+        try:
+            tg.call(token, "deleteWebhook", data={"drop_pending_updates": True})
+            print("✔ Webhook dimatikan")
+        except tg.TelegramError as exc:
+            print(f"[!] Gagal matikan webhook: {exc}")
+    return 0
+
+
 def polling():
     bot = GeoBot()
     if not bot.token:
@@ -214,6 +249,8 @@ def main():
         return 0 if result >= 0 else 1
     if command == "daily":
         return daily()
+    if command == "goodbye":
+        return goodbye("--stop" in rest)
     if command == "setup":
         return setup()
     if command == "check":
