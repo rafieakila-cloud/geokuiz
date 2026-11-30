@@ -10,7 +10,8 @@ from datetime import datetime
 
 from . import config, db
 
-PROVIDERS = ("github", "google", "gitlab")
+# Sesuai keputusan: hanya GitHub yang aktif. Google & GitLab dinonaktifkan.
+PROVIDERS = ("github",)
 
 AUTH_URL = {
     "github": "https://github.com/login/oauth/authorize",

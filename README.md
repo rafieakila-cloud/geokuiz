@@ -141,20 +141,18 @@ geokuiz polling
 
 ## Setup OAuth beneran (`/loginouth`)
 
-Daftarkan OAuth App di tiga tempat, lalu isi Environment Variable di Railway:
+Sesuai keputusan: **GitHub saja**. Google & GitLab dinonaktifkan.
+
+Isi Environment Variable di Railway:
 
 | Variable | Sumber |
 |---|---|
 | `WEBHOOK_URL` | `https://web-production-a1a57bcf.up.railway.app` |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub → Developer settings → OAuth Apps |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Cloud Console → Credentials |
-| `GITLAB_CLIENT_ID` / `GITLAB_CLIENT_SECRET` | GitLab → Preferences → Applications |
 
-Redirect URI untuk ketiganya:
+Redirect URI:
 ```
 https://web-production-a1a57bcf.up.railway.app/oauth/github/callback
-https://web-production-a1a57bcf.up.railway.app/oauth/google/callback
-https://web-production-a1a57bcf.up.railway.app/oauth/gitlab/callback
 ```
 
 Access token provider **tidak disimpan** — hanya nama, provider, dan sesi Geokuiz.

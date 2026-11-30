@@ -688,9 +688,8 @@ class GeoBot:
             if not oauth.configured():
                 self._send(
                     chat_id,
-                    "OAuth belum dikonfigurasi. Butuh 6 variable di Railway: "
-                    "GITHUB_CLIENT_ID/SECRET, GOOGLE_CLIENT_ID/SECRET, "
-                    "GITLAB_CLIENT_ID/SECRET, dan WEBHOOK_URL.",
+                    "OAuth belum dikonfigurasi. Butuh di Railway: "
+                    "GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, dan WEBHOOK_URL.",
                 )
                 return
             base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"

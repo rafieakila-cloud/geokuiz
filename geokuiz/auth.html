@@ -28,9 +28,7 @@
 var params = new URLSearchParams(location.search);
 var chatId = params.get("chat_id") || "";
 var providers = [
-  ["github","GITHUB","b"],
-  ["google","GOOGLE","g"],
-  ["gitlab","GITLAB","l"]
+  ["github","GITHUB","b"]
 ];
 var box = document.getElementById("buttons");
 providers.forEach(function(p){
