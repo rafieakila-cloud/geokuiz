@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, quiz, rag, telegram_api as tg, tts, web, wiki
+from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, oauth, quiz, rag, telegram_api as tg, tts, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -39,6 +39,7 @@ COMMANDS = [
     ("koordinat", "Koordinat acak: seru/serem/keajaiban"),
     ("ping", "Cek kecepatan bot"),
     ("login", "Login GeogQuiz"),
+    ("loginouth", "OAuth GitHub/Google/GitLab"),
     ("logout", "Keluar akun"),
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
@@ -660,6 +661,20 @@ class GeoBot:
             return
         chat_id = message.get("chat", {}).get("id")
         self._remember_user(chat_id, message.get("from"))
+        web_data = message.get("web_app_data")
+        if web_data:
+            session = (web_data.get("data") or "").strip()
+            account = oauth.consume(session)
+            if not account or str(account.get("chat_id")) != str(chat_id):
+                self._send(chat_id, "Sesi login tidak valid. Ketik /loginouth lagi.")
+                return
+            db.oauth_login(chat_id, account["name"], account["provider"])
+            self._send(
+                chat_id,
+                f"✔ Login beneran berhasil sebagai {account['name']} "
+                f"via {account['provider'].upper()}. Halo {account['name']}!",
+            )
+            return
         if message.get("photo"):
             self._handle_photo(chat_id, message)
             return
@@ -669,7 +684,23 @@ class GeoBot:
         lowered = text.lower()
         command = lowered.split()[0]
 
-        if command == "/login":
+        if command == "/loginouth":
+            if not oauth.configured():
+                self._send(
+                    chat_id,
+                    "OAuth belum dikonfigurasi. Butuh 6 variable di Railway: "
+                    "GITHUB_CLIENT_ID/SECRET, GOOGLE_CLIENT_ID/SECRET, "
+                    "GITLAB_CLIENT_ID/SECRET, dan WEBHOOK_URL.",
+                )
+                return
+            base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"
+            url = base + "/auth?chat_id=" + str(chat_id)
+            self._send(
+                chat_id,
+                "🔐 Login beneran lewat GitHub / Google / GitLab:",
+                {"inline_keyboard": [[{"text": "LOGIN OAUTH", "url": url}]]},
+            )
+        elif command == "/login":
             parts = text.split(maxsplit=1)
             value = parts[1].strip() if len(parts) > 1 else ""
             if not value:

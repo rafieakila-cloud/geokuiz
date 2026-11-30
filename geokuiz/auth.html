@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login GeogQuiz</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body{margin:0;padding:22px;background:var(--tg-theme-bg-color,#f4f4f6);
+    color:var(--tg-theme-text-color,#1c1c1e);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  h1{font-size:18px;margin:0 0 6px}
+  p{font-size:12px;opacity:.75;line-height:1.6}
+  button{display:block;width:100%;padding:14px;margin:10px 0;border:0;border-radius:10px;
+    background:var(--tg-theme-button-color,#007aff);color:var(--tg-theme-button-text-color,#fff);
+    font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer}
+  button.b{background:#24292f}
+  button.g{background:#4285f4}
+  button.l{background:#fc6d26}
+</style>
+</head>
+<body>
+  <h1>LOGIN GEOQUIZ</h1>
+  <p>Pilih akun untuk login beneran. Bot akan memanggil namamu dan menyimpan identitasmu.</p>
+  <div id="buttons"></div>
+  <p id="status"></p>
+<script>
+var params = new URLSearchParams(location.search);
+var chatId = params.get("chat_id") || "";
+var providers = [
+  ["github","GITHUB","b"],
+  ["google","GOOGLE","g"],
+  ["gitlab","GITLAB","l"]
+];
+var box = document.getElementById("buttons");
+providers.forEach(function(p){
+  var b = document.createElement("button");
+  b.className = p[2];
+  b.textContent = "LOGIN DENGAN " + p[1];
+  b.onclick = function(){
+    location.href = "/oauth/" + p[0] + "?chat_id=" + encodeURIComponent(chatId);
+  };
+  box.appendChild(b);
+});
+if (window.Telegram && Telegram.WebApp) Telegram.WebApp.ready();
+</script>
+</body>
+</html>

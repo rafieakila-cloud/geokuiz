@@ -22,6 +22,24 @@ def connect():
         )
     """)
     connection.execute("""
+        CREATE TABLE IF NOT EXISTS oauth_state (
+            state TEXT PRIMARY KEY,
+            chat_id TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            created TEXT NOT NULL
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS oauth_session (
+            token TEXT PRIMARY KEY,
+            chat_id TEXT NOT NULL,
+            provider TEXT NOT NULL,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            created TEXT NOT NULL
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL DEFAULT ''
@@ -63,6 +81,20 @@ def verify(chat_id, code):
         return True
 
 
+def oauth_login(chat_id, name, provider):
+    with connect() as connection:
+        connection.execute(
+            "INSERT INTO accounts(chat_id, username, pending, login) VALUES(?,?,'',1) "
+            "ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username, pending='', login=1",
+            (str(chat_id), str(name)[:40]),
+        )
+        connection.execute(
+            "INSERT INTO settings(key, value) VALUES(?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (f"provider:{chat_id}", provider),
+        )
+
+
 def logout(chat_id):
     with connect() as connection:
         connection.execute(
@@ -78,6 +110,49 @@ def account(chat_id):
     if not row:
         return {"username": "", "login": False}
     return {"username": row[0], "login": bool(row[1])}
+
+
+def save_oauth_state(state, chat_id, provider):
+    with connect() as connection:
+        connection.execute(
+            "INSERT INTO oauth_state(state, chat_id, provider, created) VALUES(?,?,?,?)",
+            (state, chat_id, provider, datetime.now().isoformat(timespec="seconds")),
+        )
+
+
+def get_oauth_state(state, provider):
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT chat_id FROM oauth_state WHERE state=? AND provider=?",
+            (state, provider),
+        ).fetchone()
+    return row[0] if row else None
+
+
+def delete_oauth_state(state):
+    with connect() as connection:
+        connection.execute("DELETE FROM oauth_state WHERE state=?", (state,))
+
+
+def save_oauth_session(token, chat_id, provider, name, email):
+    with connect() as connection:
+        connection.execute(
+            "INSERT INTO oauth_session(token, chat_id, provider, name, email, created) "
+            "VALUES(?,?,?,?,?,?)",
+            (token, chat_id, provider, name, email, datetime.now().isoformat(timespec="seconds")),
+        )
+
+
+def use_oauth_session(token):
+    with connect() as connection:
+        row = connection.execute(
+            "SELECT chat_id, provider, name FROM oauth_session WHERE token=?", (token,)
+        ).fetchone()
+        if row:
+            connection.execute("DELETE FROM oauth_session WHERE token=?", (token,))
+    if not row:
+        return None
+    return {"chat_id": row[0], "provider": row[1], "name": row[2]}
 
 
 def setting(key, default=""):
