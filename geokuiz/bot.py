@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import achievements, accounts, adventure, ai, beep, coin, config, coords, db, funplaces, oauth, quiz, rag, telegram_api as tg, tts, vault, web, wiki
+from . import achievements, accounts, adventure, ai, ads, beep, coin, config, coords, db, funplaces, oauth, premium, quiz, rag, telegram_api as tg, tts, vault, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -49,6 +49,9 @@ COMMANDS = [
     ("suara", "Suara TTS di /teori"),
     ("badge", "Lihat badge kamu"),
     ("mingguan", "Leaderboard mingguan"),
+    ("ads", "Iklan harian"),
+    ("premium", "Paket langganan"),
+    ("coinsecret", "Koin FrogB"),
     ("help", "Bantuan"),
 ]
 
@@ -636,6 +639,40 @@ class GeoBot:
                         "text": "BUKA SALURAN", "url": channel["url"],
                     }]]},
                 )
+            elif data.startswith("ad:"):
+                if data == "ad:down":
+                    ads.takedown(chat_id)
+                    self._send(chat_id, "✔ Iklan dimatikan selamanya. Ketik /ads untuk cek.")
+                elif data.startswith("ad:info:"):
+                    self._send(chat_id, ads.info_text())
+            elif data.startswith("buy:"):
+                tier = data[4:]
+                if tier in premium.TIERS:
+                    self._send(
+                        chat_id,
+                        f"> tagihan {premium.TIERS[tier]['name']} — "
+                        f"{premium.TIERS[tier]['price']} FRB\n"
+                        f"> saldo kamu: {coin.balance(chat_id)} FRB",
+                        premium.pay_keyboard(tier),
+                    )
+            elif data.startswith("pay:"):
+                if data == "pay:no":
+                    self._send(chat_id, "> layanan dibatalkan. Tidak ada koin terpotong.")
+                else:
+                    tier = data.split(":")[-1]
+                    item = premium.TIERS.get(tier)
+                    if not item:
+                        return
+                    if coin.spend(chat_id, item["price"]):
+                        premium.activate(chat_id, tier)
+                        self._send(
+                            chat_id,
+                            f"✔ {item['name']} AKTIF!\n"
+                            + "\n".join("• " + perk for perk in item["perks"])
+                            + "\n> sisa saldo: " + str(coin.balance(chat_id)) + " FRB",
+                        )
+                    else:
+                        self._send(chat_id, "> saldo kurang. Top up lewat /trade.")
             elif data.startswith("kv:"):
                 try:
                     index = int(data[3:])
@@ -780,13 +817,14 @@ class GeoBot:
 
         if command == "/oauthcheck":
             lines = ["🔍 OAUTH CHECK"]
-            for provider in oauth.PROVIDERS:
+            for provider in dict.fromkeys(oauth.NORMAL_PROVIDERS + oauth.SECRET_PROVIDERS):
                 client_id, secret = oauth.credentials(provider)
+                mode = "LOGIN" if provider in oauth.NORMAL_PROVIDERS else "ROOT"
                 lines.append(
-                    f"{provider.upper()}: ID={'OK' if client_id else 'KOSONG'} "
+                    f"{provider.upper()} [{mode}]: ID={'OK' if client_id else 'KOSONG'} "
                     f"SECRET={'OK' if secret else 'KOSONG'}"
                 )
-            lines.append(f"WEBHOOK_URL: {'OK' if oauth.base_url() else 'KOSONG'}")
+            lines.append(f"BASE URL: {oauth.base_url() or 'KOSONG'}")
             self._send(chat_id, "\n".join(lines))
         elif command == "/loginouth":
             if not oauth.configured():
@@ -857,6 +895,96 @@ class GeoBot:
                 "lalu menampilkan koordinat dan link Google Earth.\n"
                 "Boleh tambah caption sebagai petunjuk.",
             )
+        elif command == "/ads":
+            if ads.is_off(chat_id):
+                self._send(chat_id, "✔ Iklan sudah dimatikan permanen.")
+            else:
+                index = random.randrange(len(ads.ADS))
+                self._send(chat_id, ads.text(ads.ADS[index]), ads.keyboard(index))
+        elif command == "/adstakedown":
+            ads.takedown(chat_id)
+            self._send(chat_id, "✔ Iklan tidak akan muncul lagi.")
+        elif command == "/premium":
+            self._send(chat_id, premium.packages_text(), premium.keyboard())
+        elif command in ("/beli", "/buy"):
+            parts = text.split(maxsplit=1)
+            tier = parts[1].strip().lower() if len(parts) > 1 else ""
+            if tier not in premium.TIERS:
+                self._send(chat_id, "Pilih: /beli go atau /beli pro")
+                return
+            item = premium.TIERS[tier]
+            self._send(
+                chat_id,
+                f"> tagihan {item['name']} — {item['price']} FRB\n"
+                f"> saldo: {coin.balance(chat_id)} FRB\n"
+                "> bayar atau takedown service?",
+                premium.pay_keyboard(tier),
+            )
+        elif command == "/notebook":
+            if not premium.has(chat_id, "go"):
+                self._send(chat_id, "Notebook hanya untuk Premium Go. Ketik /premium.")
+                return
+            parts = text.split(maxsplit=1)
+            if len(parts) < 2:
+                self._send(chat_id, "Ketik /notebook <catatan>")
+                return
+            premium.add_note(chat_id, parts[1].strip())
+            self._send(chat_id, "✔ Catatan disimpan di Notebook.")
+        elif command == "/notes":
+            if not premium.has(chat_id, "go"):
+                self._send(chat_id, "Notebook hanya untuk Premium Go.")
+                return
+            items = premium.notes(chat_id)
+            if not items:
+                self._send(chat_id, "Notebook masih kosong.")
+            else:
+                self._send(chat_id, "📓 NOTEBOOK\n" + "\n".join(f"• {n}" for n in items[-10:]))
+        elif command == "/office":
+            if not premium.has(chat_id, "go"):
+                self._send(chat_id, "Office tools hanya untuk Premium Go.")
+                return
+            self._send(
+                chat_id,
+                "🗂 OFFICE TOOLS\n"
+                "/notebook <catatan> - simpan catatan\n"
+                "/notes - lihat catatan\n"
+                "/ringkas <teks> - ringkas dengan AI",
+            )
+        elif command == "/ringkas":
+            if not premium.has(chat_id, "go"):
+                self._send(chat_id, "/ringkas hanya untuk Premium Go.")
+                return
+            parts = text.split(maxsplit=1)
+            if len(parts) < 2:
+                self._send(chat_id, "Ketik /ringkas <teks>")
+                return
+            try:
+                answer = ai.chat(
+                    config.key(), config.model(),
+                    "Ringkas teks ini dalam 3 poin singkat Bahasa Indonesia: " + parts[1].strip(),
+                    [],
+                )
+            except ai.AIError:
+                answer = parts[1].strip()[:300]
+            self._send(chat_id, "📝 RINGKASAN\n" + answer)
+        elif command == "/aimaster":
+            if not premium.has(chat_id, "pro"):
+                self._send(chat_id, "AI Master hanya untuk Premium Pro.")
+                return
+            parts = text.split(maxsplit=1)
+            if len(parts) < 2:
+                self._send(chat_id, "Ketik /aimaster <topik>")
+                return
+            question = parts[1].strip()
+            try:
+                answer = ai.chat(
+                    config.key(), config.model(), question,
+                    [],
+                    rag.context(question, 6),
+                )
+            except ai.AIError as exc:
+                answer = str(exc)
+            self._send(chat_id, "🧠 AI MASTER\n" + answer)
         elif command == "/coinsecret":
             if not self._ghost_ok(chat_id):
                 self._send(chat_id, "> akses ditolak. Butuh ROOT / GHOST.")

@@ -44,9 +44,14 @@ class OAuthError(Exception):
 
 
 def base_url():
-    return os.environ.get("WEBHOOK_URL", "").rstrip("/") or os.environ.get(
-        "RENDER_EXTERNAL_URL", ""
-    ).rstrip("/")
+    value = os.environ.get("WEBHOOK_URL", "").strip()
+    if not value:
+        domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip()
+        if domain:
+            value = "https://" + domain
+    if not value:
+        value = os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+    return value.rstrip("/")
 
 
 def credentials(provider):
@@ -104,6 +109,9 @@ def callback(provider, params):
     """Tukar code jadi profil, lalu buat token sesi Geokuiz."""
     if provider not in PROVIDERS:
         raise OAuthError("Provider tidak dikenal")
+    failure = params.get("error", [""])[0]
+    if failure:
+        raise OAuthError(f"{failure}: {params.get('error_description', [''])[0]}")
     code = params.get("code", [""])[0]
     state = params.get("state", [""])[0]
     state_row = db.get_oauth_state(state, provider)

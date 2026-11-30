@@ -47,6 +47,21 @@ def topup(chat_id, amount=None, source="trade"):
     return amount, data["balance"]
 
 
+def spend(chat_id, amount):
+    data = _load(chat_id)
+    try:
+        amount = int(amount)
+    except (TypeError, ValueError):
+        return False
+    if amount <= 0 or data["balance"] < amount:
+        return False
+    data["balance"] -= amount
+    data["history"].append(data["balance"])
+    data["history"] = data["history"][-20:]
+    _save(chat_id, data)
+    return True
+
+
 def chart(chat_id):
     data = _load(chat_id)
     values = data["history"][-20:]

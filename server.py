@@ -104,7 +104,7 @@ def main():
     global BOT
     BOT = GeoBot()
     token = config.token()
-    base = os.environ.get("WEBHOOK_URL") or os.environ.get("RENDER_EXTERNAL_URL", "")
+    base = oauth.base_url()
     if token and base:
         url = base.rstrip("/") + "/webhook/" + SECRET
         try:

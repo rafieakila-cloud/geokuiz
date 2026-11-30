@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from geokuiz import config, telegram_api as tg  # noqa: E402
+from geokuiz import ads, config, telegram_api as tg  # noqa: E402
 from geokuiz.bot import COMMANDS, GeoBot  # noqa: E402
 from geokuiz import __version__  # noqa: E402
 
@@ -32,6 +32,8 @@ DI TELEGRAM
   /profile              lihat akun
   /history              riwayat percakapan (SQLite)
   /pustaka <topik>      cari fakta geografi (RAG)
+  /ads                  iklan harian + takedown
+  /premium              paket Go/Pro pakai koin FrogB
   /foto                 cara pakai AI vision (kirim foto)
   /suara [mati]         suara TTS di /teori
   /badge                lihat badge
@@ -128,6 +130,13 @@ def daily():
             sent += 1
         except tg.TelegramError as exc:
             print(f"[!] Gagal kirim ke {chat_id}: {exc}")
+        if not ads.is_off(chat_id):
+            import random
+            index = random.randrange(len(ads.ADS))
+            try:
+                tg.send_message(token, chat_id, ads.text(ads.ADS[index]), ads.keyboard(index))
+            except tg.TelegramError as exc:
+                print(f"[!] Iklan gagal ke {chat_id}: {exc}")
     print(f"✔ {sent} notif pagi terkirim")
     return 0
 
