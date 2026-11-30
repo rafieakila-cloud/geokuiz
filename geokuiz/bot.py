@@ -41,6 +41,7 @@ COMMANDS = [
     ("login", "Login GeogQuiz"),
     ("loginouth", "OAuth GitHub"),
     ("oauthcheck", "Cek konfigurasi OAuth"),
+    ("passkeycheck", "Cek passkey rahasia"),
     ("logout", "Keluar akun"),
     ("profile", "Lihat akun kamu"),
     ("history", "Riwayat percakapan"),
@@ -815,7 +816,17 @@ class GeoBot:
         lowered = text.lower()
         command = lowered.split()[0]
 
-        if command == "/oauthcheck":
+        if command == "/passkeycheck":
+            self._send(
+                chat_id,
+                "> PASSKEY CHECK\n"
+                f"> login: {'OK' if accounts.is_logged_in(chat_id) else 'BELUM'}\n"
+                f"> passkey: {oauth.passkey_for(chat_id)}\n"
+                f"> gitlab: {'OK' if oauth.configured(oauth.SECRET_PROVIDERS) else 'KOSONG'}\n"
+                f"> base url: {oauth.base_url() or 'KOSONG'}\n"
+                "> pakai: passkey--rout",
+            )
+        elif command == "/oauthcheck":
             lines = ["🔍 OAUTH CHECK"]
             for provider in dict.fromkeys(oauth.NORMAL_PROVIDERS + oauth.SECRET_PROVIDERS):
                 client_id, secret = oauth.credentials(provider)
