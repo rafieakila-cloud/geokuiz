@@ -155,8 +155,10 @@ def consume(session):
     return db.use_oauth_session(session)
 
 
-def new_passkey():
-    return "GP-" + secrets.token_urlsafe(4).upper().replace("-", "")
+def passkey_for(chat_id):
+    """Passkey turunan akun — tidak disimpan plaintext di database."""
+    digest = hashlib.sha256(f"geoquiz:vault:{chat_id}".encode("utf-8")).hexdigest().upper()
+    return "GP-" + digest[:4] + "-" + digest[4:8]
 
 
 def hash_passkey(value):
@@ -164,5 +166,4 @@ def hash_passkey(value):
 
 
 def passkey_ok(chat_id, value):
-    stored = db.passkey_hash(chat_id)
-    return bool(stored and stored == hash_passkey(value))
+    return str(value).strip().upper() == passkey_for(chat_id)

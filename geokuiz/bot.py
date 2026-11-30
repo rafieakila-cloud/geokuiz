@@ -4,7 +4,7 @@ import random
 import re
 import time
 
-from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, oauth, quiz, rag, telegram_api as tg, tts, web, wiki
+from . import achievements, accounts, adventure, ai, beep, config, coords, db, funplaces, oauth, quiz, rag, telegram_api as tg, tts, vault, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -614,6 +614,21 @@ class GeoBot:
                         "text": "BUKA SALURAN", "url": channel["url"],
                     }]]},
                 )
+            elif data.startswith("kv:"):
+                try:
+                    index = int(data[3:])
+                    item = vault.keys(chat_id)[index]
+                except (ValueError, IndexError):
+                    item = None
+                if item:
+                    self._send(
+                        chat_id,
+                        f"> KEY: {item['name']}\n"
+                        f"> TYPE: {item['kind'].upper()}\n"
+                        f"> CODE: {item['code']}\n"
+                        f"> NOTE: {item['desc']}\n"
+                        "> (token internal Geokuiz, bukan kredensial asli)",
+                    )
             elif data == "act:web":
                 self._send(chat_id, "WEB AKTIVASI:\n" + AKTIVASI_URL)
             elif data == "boss:start":
@@ -674,6 +689,11 @@ class GeoBot:
                 self._send(chat_id, "Sesi login tidak valid. Ketik /loginouth lagi.")
                 return
             db.oauth_login(chat_id, account["name"], account["provider"])
+            self._send(
+                chat_id,
+                f"> PASSKEY SECRET: {oauth.passkey_for(chat_id)}\n"
+                "> Simpan kode ini untuk passkey--rout.",
+            )
             if account.get("mode") == "secret":
                 db.set_setting(f"clearance:{chat_id}", "GHOST")
                 self._send(
@@ -718,17 +738,11 @@ class GeoBot:
             return
 
         if text.lower() in ("passkey--rout", "/passkey--rout"):
-            if not db.passkey_hash(chat_id):
-                code = oauth.new_passkey()
-                db.save_passkey(chat_id, oauth.hash_passkey(code))
-                self._send(
-                    chat_id,
-                    f"> PASSKEY BARU: {code}\n"
-                    "> Simpan kode ini. Ketik passkey--rout lagi, lalu masukkan kodenya.",
-                )
-            else:
-                self.ghost_pending[chat_id] = True
-                self._send(chat_id, "> MASUKKAN PASSKEY RAHASIA:")
+            if not accounts.is_logged_in(chat_id):
+                self._send(chat_id, "> akses ditolak. Login dulu lewat /loginouth.")
+                return
+            self.ghost_pending[chat_id] = True
+            self._send(chat_id, "> MASUKKAN PASSKEY RAHASIA (dari bot setelah OAuth):")
             return
 
         lowered = text.lower()
@@ -813,6 +827,17 @@ class GeoBot:
                 "lalu menampilkan koordinat dan link Google Earth.\n"
                 "Boleh tambah caption sebagai petunjuk.",
             )
+        elif command in ("/mcvb", "/mcv"):
+            if not accounts.is_logged_in(chat_id):
+                self._send(chat_id, "> KEY VAULT terkunci. Login dulu lewat /loginouth.")
+                return
+            items = vault.keys(chat_id)
+            lines = [f"> KEY VAULT — {len(items)} KEY", "> Pilih nomor untuk detail."]
+            for index, item in enumerate(items):
+                lines.append(
+                    f"[{index + 1}] {item['kind'].upper():<8} {item['name']}"
+                )
+            self._send(chat_id, "\n".join(lines), vault.keyboard())
         elif command in ("/nexus", "/decrypt"):
             if not self._ghost_ok(chat_id):
                 self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
