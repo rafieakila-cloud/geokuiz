@@ -161,9 +161,9 @@ def callback(provider, params):
         raise OAuthError("State tidak valid atau kode tidak ada")
     chat_id, mode = payload.get("c", ""), payload.get("m", "normal")
 
-    _, secret = credentials(provider)
-    payload = {
-        "client_id": credentials(provider)[0],
+    client_id, secret = credentials(provider)
+    form = {
+        "client_id": client_id,
         "client_secret": secret,
         "code": code,
         "redirect_uri": redirect_uri(provider),
@@ -172,13 +172,17 @@ def callback(provider, params):
     try:
         raw = _request(
             TOKEN_URL[provider],
-            data=urllib.parse.urlencode(payload).encode(),
+            data=urllib.parse.urlencode(form).encode(),
             headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
-        )
-        token_data = json.loads(raw.decode())
+        ).decode("utf-8")
+        try:
+            token_data = json.loads(raw)
+        except Exception:
+            token_data = dict(urllib.parse.parse_qsl(raw))
         access = token_data.get("access_token")
         if not access:
-            raise OAuthError("Gagal dapat access token")
+            detail = token_data.get("error_description") or token_data.get("error") or raw[:200]
+            raise OAuthError(f"Gagal access token: {detail}")
         profile_raw = _request(
             PROFILE_URL[provider],
             headers={
@@ -190,6 +194,9 @@ def callback(provider, params):
         profile = json.loads(profile_raw.decode())
     except OAuthError:
         raise
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode(errors="replace")[:300]
+        raise OAuthError(f"HTTP {exc.code}: {body}")
     except Exception as exc:
         raise OAuthError(f"Gagal menghubungi {provider}: {type(exc).__name__}")
 
