@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from geokuiz import config, oauth, telegram_api as tg
+from geokuiz import config, db, oauth, telegram_api as tg
 from geokuiz.bot import COMMANDS, GeoBot
 
 SECRET = os.environ.get("WEBHOOK_SECRET", "geokuiz")
@@ -77,6 +77,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._html(200, page)
                     return
             except oauth.OAuthError as exc:
+                db.set_setting("oauth_last_error", str(exc)[:300])
                 self._html(400, f"OAuth gagal: {exc}")
                 return
 

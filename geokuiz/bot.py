@@ -810,6 +810,15 @@ class GeoBot:
         if chat_id is None or not text:
             return
 
+        if text.upper().startswith("GKS-"):
+            account = oauth.consume(text.strip())
+            if not account or str(account.get("chat_id")) != str(chat_id):
+                self._send(chat_id, "Sesi OAuth tidak valid. Ketik /loginouth lagi.")
+                return
+            db.oauth_login(chat_id, account["name"], account["provider"])
+            self._send(chat_id, f"✔ Login berhasil sebagai {account['name']} via {account['provider'].upper()}.")
+            return
+
         if self.ghost_pending.get(chat_id):
             self.ghost_pending.pop(chat_id, None)
             if oauth.passkey_ok(chat_id, text):
@@ -870,6 +879,7 @@ class GeoBot:
                     f"SECRET={'OK' if secret else 'KOSONG'}"
                 )
             lines.append(f"BASE URL: {oauth.base_url() or 'KOSONG'}")
+            lines.append(f"LAST ERROR: {db.setting('oauth_last_error', '-')}")
             self._send(chat_id, "\n".join(lines))
         elif command == "/loginouth":
             if not oauth.configured():
