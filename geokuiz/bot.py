@@ -72,6 +72,7 @@ class GeoBot:
         self.users = {}
         self.media_cache = {}
         self.ghost_pending = {}
+        self.tools_mode = {}
 
     def _save(self):
         config.save_state(self.state)
@@ -426,6 +427,24 @@ class GeoBot:
             self._save()
             self._send(chat_id, f"✘ Belum tepat. Coba lagi, /hint, atau /skip.")
 
+    def _tools_text(self):
+        return (
+            "> ROOT TOOLS UNLOCKED\n"
+            "> ketik salah satu command di bawah:\n"
+            "/nexus <topik>   - akses arsip geografi\n"
+            "/decrypt <topik> - dekripsi arsip\n"
+            "/trace <tempat>  - koordinat & Google Earth\n"
+            "/vault           - brankas riwayat akun\n"
+            "/uplink          - status node\n"
+            "/blackbox        - soal terenkripsi\n"
+            "/cipher          - alias blackbox\n"
+            "/ghost           - mode anonim\n"
+            "/mcvb            - key vault (15 key)\n"
+            "/passkey--rout   - verifikasi passkey\n"
+            "/loginouth       - login GitHub\n"
+            "Coot --secret /open/Root - buka menu ini lagi"
+        )
+
     def _ghost_ok(self, chat_id):
         return db.setting(f"clearance:{chat_id}") == "GHOST"
 
@@ -722,8 +741,7 @@ class GeoBot:
                 if not oauth.configured(oauth.SECRET_PROVIDERS):
                     self._send(
                         chat_id,
-                        "> akses ditolak: GITLAB_CLIENT_ID/SECRET dan "
-                        "DISCORD_CLIENT_ID/SECRET belum diisi di Railway.",
+                        "> akses ditolak: GITLAB_CLIENT_ID/SECRET belum diisi di Railway.",
                     )
                     return
                 base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"
@@ -743,6 +761,15 @@ class GeoBot:
                 return
             self.ghost_pending[chat_id] = True
             self._send(chat_id, "> MASUKKAN PASSKEY RAHASIA (dari bot setelah OAuth):")
+            return
+
+        magic = text.lower().strip()
+        if magic in ("coot --secret /open/root", "/coot --secret /open/root", "coot"):
+            if not self._ghost_ok(chat_id):
+                self._send(chat_id, "> akses ditolak. Butuh clearance GHOST.")
+                return
+            self.tools_mode[chat_id] = True
+            self._send(chat_id, self._tools_text())
             return
 
         lowered = text.lower()

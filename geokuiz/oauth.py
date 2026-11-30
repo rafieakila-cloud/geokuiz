@@ -14,7 +14,7 @@ from . import config, db
 # /loginouth memakai NORMAL_PROVIDERS (GitHub saja).
 # Command rahasia passkey--rout memakai SECRET_PROVIDERS (3 provider).
 NORMAL_PROVIDERS = ("github",)
-SECRET_PROVIDERS = ("github", "gitlab", "discord")
+SECRET_PROVIDERS = ("gitlab",)
 PROVIDERS = SECRET_PROVIDERS
 
 AUTH_URL = {

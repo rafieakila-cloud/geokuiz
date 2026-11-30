@@ -50,7 +50,7 @@ var all = [
   ["gitlab","GitLab","https://cdn.simpleicons.org/gitlab/FC6D26"],
   ["discord","Discord","https://cdn.simpleicons.org/discord/5865F2"]
 ];
-var providers = secret ? all : [all[0]];
+var providers = secret ? [all[1]] : [all[0]];
 document.getElementById("title").textContent = secret ? "NODE AUTH // DARKNET" : "PILIH LOGIN";
 document.getElementById("sub").textContent = secret
   ? "Identitas terverifikasi. Pilih node untuk masuk."
