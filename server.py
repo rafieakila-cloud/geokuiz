@@ -78,7 +78,25 @@ class Handler(BaseHTTPRequestHandler):
                     return
             except oauth.OAuthError as exc:
                 db.set_setting("oauth_last_error", str(exc)[:300])
-                self._html(400, f"OAuth gagal: {exc}")
+                state_value = (query.get("state") or [""])[0]
+                info = oauth.parse_state(state_value) or {}
+                chat_id = info.get("c", "")
+                mode = info.get("m", "normal")
+                retry = f"/auth?chat_id={chat_id}&mode={mode}"
+                page = (
+                    "<!doctype html><html><head><meta charset='utf-8'>"
+                    "<style>body{font-family:monospace;background:#0b0b0b;color:#e8e8e8;"
+                    "padding:28px}h2{color:#ff6b6b}a{display:inline-block;margin-top:18px;"
+                    "padding:12px 18px;background:#3ddc84;color:#06110a;"
+                    "text-decoration:none;border-radius:10px;font-weight:bold}</style>"
+                    "</head><body>"
+                    f"<h2>OAuth gagal: {exc}</h2>"
+                    "<p>Kode GitHub sudah terpakai atau kedaluwarsa. "
+                    "Jangan refresh halaman ini — mulai lagi dari tombol di bawah.</p>"
+                    f"<a href='{retry}'>ULANG LOGIN</a>"
+                    "</body></html>"
+                )
+                self._html(400, page)
                 return
 
         self._reply(404, "Not found")
