@@ -160,9 +160,9 @@ Access token provider **tidak disimpan** — hanya nama, provider, dan sesi Geok
 ## Iklan & Premium (simulasi)
 
 - `/ads` — iklan harian acak. Tombol **Info Tentang Iklan** dan **Takedown** (matikan permanen).
-- `/premium` — paket langganan dibayar pakai **koin FrogB** (bukan uang asli):
-  - **Go — 1.200 FRB**: Notebook & Office tools
-  - **Pro — 55.000 FRB**: tools lengkap + AI Master
+- `/premium` — paket langganan dibayar pakai **koin Oupt** (bukan uang asli):
+  - **Go — 1.200 OPT**: Notebook & Office tools
+  - **Pro — 55.000 OPT**: tools lengkap + AI Master
 - Saat tagihan muncul, pilih **Bayar** atau **Takedown Service**.
 - `/trade` / `/tambahcoinsecret` untuk top up koin (simulasi).
 

@@ -108,6 +108,27 @@ def download_file(token, file_id):
         return response.read()
 
 
+def send_document(token, chat_id, filename, content, caption=""):
+    import os
+    boundary = "----geokuiz" + uuid.uuid4().hex
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n"
+        f"{chat_id}\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"document\"; "
+        f"filename=\"{os.path.basename(filename)}\"\r\n"
+        "Content-Type: application/octet-stream\r\n\r\n"
+    ).encode() + content + (
+        f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n"
+        f"{caption}\r\n--{boundary}--\r\n"
+    ).encode()
+    request = urllib.request.Request(
+        BASE + token + "/sendDocument", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
 def send_audio(token, chat_id, url, title="", performer=""):
     """Kirim stream audio sebagai pesan audio (diputar di dalam chat)."""
     return call(token, "sendAudio", data={

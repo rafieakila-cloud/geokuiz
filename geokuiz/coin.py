@@ -1,4 +1,4 @@
-"""Koin FrogB — koin simulasi, bukan uang asli."""
+"""Koin Oupt — koin simulasi unlimited, bukan uang asli."""
 
 import json
 
@@ -80,8 +80,8 @@ def chart(chat_id):
 def report(chat_id):
     data = _load(chat_id)
     return (
-        "> FROGB // COIN SECRET\n"
-        f"> saldo: {data['balance']} FRB\n"
+        "> OUPT // COIN SECRET\n"
+        f"> saldo: {data['balance']} OPT\n"
         f"> grafik: {chart(chat_id)}\n"
         f"> riwayat: {len(data['history'])} titik\n"
         "> top up: /trade atau /tambahcoinsecret <jumlah>\n"

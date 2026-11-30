@@ -1,10 +1,11 @@
 """Logika Quiz Geografi Bot."""
 
+import json
 import random
 import re
 import time
 
-from . import achievements, accounts, adventure, ai, ads, beep, coin, config, coords, db, funplaces, oauth, premium, quiz, rag, telegram_api as tg, tts, vault, web, wiki
+from . import achievements, accounts, adventure, ai, ads, backup, beep, coin, config, coords, db, funplaces, oauth, premium, quiz, rag, telegram_api as tg, tts, vault, web, wiki
 
 MAP_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/index.html"
 TOKEN_URL = "https://raw.githack.com/rafieakila-cloud/geokuiz-map/main/token.html"
@@ -52,7 +53,10 @@ COMMANDS = [
     ("mingguan", "Leaderboard mingguan"),
     ("ads", "Iklan harian"),
     ("premium", "Paket langganan"),
-    ("coinsecret", "Koin FrogB"),
+    ("coinsecret", "Koin Oupt"),
+    ("backup", "Unduh backup akun"),
+    ("export", "Ekspor catatan & riwayat"),
+    ("stat", "Statistik akun"),
     ("help", "Bantuan"),
 ]
 
@@ -444,9 +448,9 @@ class GeoBot:
             "/cipher          - alias blackbox\n"
             "/ghost           - mode anonim\n"
             "/mcvb            - key vault (15 key)\n"
-            "/coinsecret      - koin FrogB (saldo & grafik)\n"
-            "/trade           - top up FrogB +25\n"
-            "/tambahcoinsecret <n> - top up FrogB\n"
+            "/coinsecret      - koin Oupt (saldo & grafik)\n"
+            "/trade           - top up Oupt +25\n"
+            "/tambahcoinsecret <n> - top up Oupt\n"
             "/passkey--rout   - verifikasi passkey\n"
             "/loginouth       - login GitHub\n"
             "Coot --secret /open/Root - buka menu ini lagi"
@@ -640,6 +644,21 @@ class GeoBot:
                         "text": "BUKA SALURAN", "url": channel["url"],
                     }]]},
                 )
+            elif data.startswith("dq:"):
+                parts = data.split(":")
+                try:
+                    chosen, correct = int(parts[1]), int(parts[2])
+                except (ValueError, IndexError):
+                    chosen, correct = -1, -2
+                if chosen == correct:
+                    self._send(chat_id, "✔ Kuis harian BENAR! +1 poin.")
+                    self._update_score(chat_id, True)
+                else:
+                    self._send(
+                        chat_id,
+                        f"✘ Salah. Jawaban benar nomor {correct + 1}.",
+                    )
+                    self._update_score(chat_id, False)
             elif data.startswith("ad:"):
                 if data == "ad:down":
                     ads.takedown(chat_id)
@@ -652,8 +671,8 @@ class GeoBot:
                     self._send(
                         chat_id,
                         f"> tagihan {premium.TIERS[tier]['name']} — "
-                        f"{premium.TIERS[tier]['price']} FRB\n"
-                        f"> saldo kamu: {coin.balance(chat_id)} FRB",
+                        f"{premium.TIERS[tier]['price']} OPT\n"
+                        f"> saldo kamu: {coin.balance(chat_id)} OPT",
                         premium.pay_keyboard(tier),
                     )
             elif data.startswith("pay:"):
@@ -670,7 +689,7 @@ class GeoBot:
                             chat_id,
                             f"✔ {item['name']} AKTIF!\n"
                             + "\n".join("• " + perk for perk in item["perks"])
-                            + "\n> sisa saldo: " + str(coin.balance(chat_id)) + " FRB",
+                            + "\n> sisa saldo: " + str(coin.balance(chat_id)) + " OPT",
                         )
                     else:
                         self._send(chat_id, "> saldo kurang. Top up lewat /trade.")
@@ -767,6 +786,21 @@ class GeoBot:
                     chat_id,
                     f"✔ Login beneran berhasil sebagai {account['name']} "
                     f"via {account['provider'].upper()}. Halo {account['name']}!",
+                )
+            return
+        if message.get("document"):
+            caption = (message.get("caption") or "").strip().lower()
+            if caption.startswith("/restore"):
+                try:
+                    raw = tg.download_file(self.token, message["document"]["file_id"])
+                    payload = json.loads(raw.decode("utf-8"))
+                    ok = backup.apply_data(chat_id, payload)
+                except Exception as exc:
+                    ok = False
+                    print(f"[!] Restore gagal: {exc}")
+                self._send(
+                    chat_id,
+                    "✔ Backup berhasil dipulihkan." if ok else "✘ File backup tidak valid.",
                 )
             return
         if message.get("photo"):
@@ -926,8 +960,8 @@ class GeoBot:
             item = premium.TIERS[tier]
             self._send(
                 chat_id,
-                f"> tagihan {item['name']} — {item['price']} FRB\n"
-                f"> saldo: {coin.balance(chat_id)} FRB\n"
+                f"> tagihan {item['name']} — {item['price']} OPT\n"
+                f"> saldo: {coin.balance(chat_id)} OPT\n"
                 "> bayar atau takedown service?",
                 premium.pay_keyboard(tier),
             )
@@ -996,6 +1030,46 @@ class GeoBot:
             except ai.AIError as exc:
                 answer = str(exc)
             self._send(chat_id, "🧠 AI MASTER\n" + answer)
+        elif command == "/backup":
+            try:
+                tg.send_document(
+                    self.token, chat_id, "geokuiz-backup.json",
+                    backup.export_json(chat_id),
+                    "Kirim file ini balik dengan caption /restore",
+                )
+                self._send(chat_id, "✔ Backup dikirim. Simpan file-nya ya.")
+            except tg.TelegramError as exc:
+                self._send(chat_id, f"⚠ Gagal kirim backup: {exc}")
+        elif command == "/export":
+            items = accounts.history(chat_id, 20)
+            notes = premium.notes(chat_id)
+            content = (
+                "GEOQUIZ EXPORT\n\nRIWAYAT\n"
+                + "\n".join(
+                    ("KAMU: " if item["role"] == "user" else "BOT: ") + item["content"]
+                    for item in items
+                )
+                + "\n\nNOTES\n"
+                + "\n".join("• " + note for note in notes)
+            ).encode("utf-8")
+            try:
+                tg.send_document(self.token, chat_id, "geokuiz-catatan.txt", content, "Catatan Geokuiz")
+                self._send(chat_id, "✔ Catatan & riwayat diekspor.")
+            except tg.TelegramError as exc:
+                self._send(chat_id, f"⚠ Gagal ekspor: {exc}")
+        elif command == "/stat":
+            clearance = db.setting(f"clearance:{chat_id}", "GUEST")
+            self._send(
+                chat_id,
+                "📊 STATISTIK AKUN\n"
+                f"Nama: {accounts.name(chat_id) or '-'}\n"
+                f"Clearance: {clearance}\n"
+                f"Premium: {premium.level(chat_id)}\n"
+                f"Saldo Oupt: {coin.balance(chat_id)} OPT\n"
+                f"Riwayat: {len(accounts.history(chat_id, 20))} pesan\n"
+                f"Notes: {len(premium.notes(chat_id))}\n"
+                f"Iklan: {'mati' if ads.is_off(chat_id) else 'aktif'}",
+            )
         elif command == "/coinsecret":
             if not self._ghost_ok(chat_id):
                 self._send(chat_id, "> akses ditolak. Butuh ROOT / GHOST.")
@@ -1010,7 +1084,7 @@ class GeoBot:
             added, total = coin.topup(chat_id, amount, command.strip("/"))
             self._send(
                 chat_id,
-                f"> TOP UP: +{added} FRB\n> saldo: {total} FRB\n"
+                f"> TOP UP: +{added} OPT\n> saldo: {total} OPT\n"
                 f"> grafik: {coin.chart(chat_id)}\n> SIMULASI — bukan uang asli",
             )
         elif command in ("/mcvb", "/mcv"):

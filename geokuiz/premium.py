@@ -1,4 +1,4 @@
-"""Langganan simulasi dibayar pakai koin FrogB (bukan uang asli)."""
+"""Langganan simulasi dibayar pakai koin Oupt (unlimited, bukan uang asli)."""
 
 import json
 
@@ -38,9 +38,9 @@ def activate(chat_id, tier):
 
 
 def packages_text():
-    lines = ["💎 GEOQUIZ PREMIUM GO", "> bayar pakai koin FrogB (simulasi)"]
+    lines = ["💎 GEOQUIZ PREMIUM GO", "> bayar pakai koin Oupt (simulasi, unlimited)"]
     for key, item in TIERS.items():
-        lines.append(f"\n[{key.upper()}] {item['name']} — {item['price']} FRB")
+        lines.append(f"\n[{key.upper()}] {item['name']} — {item['price']} OPT")
         for perk in item["perks"]:
             lines.append("  • " + perk)
     lines.append("\nKetik /beli go atau /beli pro")

@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from geokuiz import ads, config, telegram_api as tg  # noqa: E402
+from geokuiz import ads, config, knowledge, quiz, telegram_api as tg  # noqa: E402
 from geokuiz.bot import COMMANDS, GeoBot  # noqa: E402
 from geokuiz import __version__  # noqa: E402
 
@@ -34,7 +34,11 @@ DI TELEGRAM
   /history              riwayat percakapan (SQLite)
   /pustaka <topik>      cari fakta geografi (RAG)
   /ads                  iklan harian + takedown
-  /premium              paket Go/Pro pakai koin FrogB
+  /premium              paket Go/Pro pakai koin Oupt
+  /coinsecret           koin Oupt (simulasi unlimited)
+  /backup               unduh backup akun
+  /export               ekspor catatan
+  /stat                 statistik akun
   /foto                 cara pakai AI vision (kirim foto)
   /suara [mati]         suara TTS di /teori
   /badge                lihat badge
@@ -138,6 +142,28 @@ def daily():
                 tg.send_message(token, chat_id, ads.text(ads.ADS[index]), ads.keyboard(index))
             except tg.TelegramError as exc:
                 print(f"[!] Iklan gagal ke {chat_id}: {exc}")
+
+        import random
+        item = random.choice(quiz.COUNTRIES)
+        others = random.sample(
+            [entry["name"] for entry in quiz.COUNTRIES if entry["name"] != item["name"]], 2
+        )
+        options = [item["name"]] + others
+        random.shuffle(options)
+        correct = options.index(item["name"])
+        markup = {"inline_keyboard": [[
+            {"text": f"{i + 1}. {option}", "callback_data": f"dq:{i}:{correct}"}
+            for i, option in enumerate(options)
+        ]]}
+        try:
+            tg.send_message(
+                token, chat_id,
+                "📝 KUIS HARI INI\nMana yang termasuk Negara Dunia?", markup,
+            )
+            fact = random.choice(knowledge.FACTS)["text"]
+            tg.send_message(token, chat_id, "🃏 FLASHCARD HARI INI\n" + fact)
+        except tg.TelegramError as exc:
+            print(f"[!] Kuis harian gagal ke {chat_id}: {exc}")
     print(f"✔ {sent} notif pagi terkirim")
     return 0
 

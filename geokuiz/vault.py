@@ -18,7 +18,7 @@ DEFS = [
     ("ARCHIVE KEY", "umum", "AR", "Arsip fakta"),
     ("SESSION KEY", "umum", "SS", "Sesi login aktif"),
     ("BOSS KEY", "umum", "BS", "Akses boss battle"),
-    ("COIN KEY", "umum", "CK", "Koin FrogB (simulasi)"),
+    ("COIN KEY", "umum", "CK", "Koin Oupt (simulasi unlimited)"),
     ("API KEY MASKED", "rahasia", "AK", "Ditampilkan ter masking"),
 ]
 

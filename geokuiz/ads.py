@@ -11,7 +11,7 @@ ADS = [
     {"title": "AI VISION", "body": "Kirim foto landmark, AI menebak lokasinya. Coba /foto.", "cta": "Coba sekarang"},
     {"title": "BATTLE 9 SOAL", "body": "Tantang dirimu dengan Boss Battle. Ketik /bos.", "cta": "Lawan bos"},
     {"title": "TRY OFFLINE", "body": "20 soal siap pakai bisa dibawa ke sekolah. Ketik /downloadoffline.", "cta": "Download soal"},
-    {"title": "FROGB COIN", "body": "Kumpulkan koin FrogB dari jawaban benar. Ketik /coinsecret.", "cta": "Lihat saldo"},
+    {"title": "OUPT COIN", "body": "Kumpulkan koin Oupt dari jawaban benar. Ketik /coinsecret.", "cta": "Lihat saldo"},
 ]
 
 
