@@ -839,7 +839,8 @@ class GeoBot:
                 self._send(chat_id, "> passkey ditolak. Ketik passkey--rout untuk ulang.")
             return
 
-        if text.lower() in ("passkey--rout", "/passkey--rout"):
+        key_norm = text.lower().strip().replace(" ", "").replace("/", "")
+        if key_norm.replace("-", "").startswith("passkeyrou"):
             if not accounts.is_logged_in(chat_id):
                 self._send(chat_id, "> akses ditolak. Login dulu lewat /loginouth.")
                 return
