@@ -28,6 +28,7 @@ DI TELEGRAM
   /login <username>     login GeogQuiz (2FA demo)
   /loginouth            OAuth beneran GitHub
   /logingitlab          Login via GitLab (cadangan)
+  /loginbiasa           Login data GitHub/GitLab tanpa token
   /oauthcheck           cek variable OAuth
   /passkeycheck         cek passkey rahasia
   /trial                mode tamu 10 menit

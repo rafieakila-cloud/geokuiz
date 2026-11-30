@@ -45,19 +45,20 @@ var params = new URLSearchParams(location.search);
 var chatId = params.get("chat_id") || "";
 var mode = params.get("mode") || "normal";
 var secret = mode === "secret";
+var simple = mode === "simple";
 var all = [
   ["github","GitHub","https://cdn.simpleicons.org/github/ffffff"],
   ["gitlab","GitLab","https://cdn.simpleicons.org/gitlab/FC6D26"],
   ["discord","Discord","https://cdn.simpleicons.org/discord/5865F2"]
 ];
-var providers = secret ? [all[1]] : [all[0]];
-document.getElementById("title").textContent = secret ? "NODE AUTH // DARKNET" : "PILIH LOGIN";
+var providers = simple ? [all[0], all[1]] : (secret ? [all[1]] : [all[0]]);
+document.getElementById("title").textContent = secret ? "NODE AUTH // DARKNET" : (simple ? "LOGIN BIASA" : "PILIH LOGIN");
 document.getElementById("sub").textContent = secret
   ? "Identitas terverifikasi. Pilih node untuk masuk."
-  : "Masuk pakai akun aslimu supaya bot bisa memanggil namamu.";
+  : (simple ? "Pilih GitHub atau GitLab. Tanpa token/passkey." : "Masuk pakai akun aslimu supaya bot bisa memanggil namamu.");
 document.getElementById("note").textContent = secret
   ? "> clearance: GHOST after auth"
-  : "Setelah login, kamu balik ke bot otomatis.";
+  : (simple ? "> data profil & riwayat tersimpan" : "Setelah login, kamu balik ke bot otomatis.");
 
 var list = document.getElementById("list");
 providers.forEach(function(p, i){

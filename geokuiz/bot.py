@@ -42,6 +42,7 @@ COMMANDS = [
     ("login", "Login GeogQuiz"),
     ("loginouth", "OAuth GitHub"),
     ("logingitlab", "Login via GitLab"),
+    ("loginbiasa", "Login data tanpa token"),
     ("oauthcheck", "Cek konfigurasi OAuth"),
     ("passkeycheck", "Cek passkey rahasia"),
     ("logout", "Keluar akun"),
@@ -781,6 +782,14 @@ class GeoBot:
                 self._send(chat_id, "Sesi login tidak valid. Ketik /loginouth lagi.")
                 return
             db.oauth_login(chat_id, account["name"], account["provider"])
+            if account.get("mode") == "simple":
+                self._send(
+                    chat_id,
+                    f"✔ Login biasa berhasil sebagai {account['name']} "
+                    f"via {account['provider'].upper()}.\n"
+                    "Data profil & riwayat tersimpan. Tanpa token/passkey.",
+                )
+                return
             self._send(
                 chat_id,
                 f"> PASSKEY SECRET: {oauth.passkey_for(chat_id)}\n"
@@ -912,6 +921,17 @@ class GeoBot:
             self._send(
                 chat_id,
                 "✔ Sesi login direset. Ketik /loginouth atau /logingitlab untuk masuk lagi.",
+            )
+        elif command == "/loginbiasa":
+            if not oauth.configured(("github", "gitlab")):
+                self._send(chat_id, "GitHub/GitLab OAuth belum dikonfigurasi.")
+                return
+            base = oauth.base_url() or "https://web-production-a1a57bcf.up.railway.app"
+            url = base + "/auth?mode=simple&chat_id=" + str(chat_id)
+            self._send(
+                chat_id,
+                "Login biasa (tanpa token/passkey):",
+                {"inline_keyboard": [[{"text": "LOGIN BIASA", "url": url}]]},
             )
         elif command == "/logingitlab":
             if not oauth.configured("gitlab"):
